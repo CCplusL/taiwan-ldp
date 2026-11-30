@@ -13,8 +13,8 @@ export const ORG_CONFIG = {
   },
   images: {
     heroBg: "/hero-bg.jpg",
-    track1: "/track-1.jpg",
-    track2: "/track-2.jpg",
+    track1: "https://photos.smugmug.com/photos/i-LQGgBBB/0/L5H6jKbSDD7cFPcTb8n7sS3VrHL4w8Tdvg5T6JTXj/L/IMG_0741-L.jpg",
+    track2: "https://photos.smugmug.com/photos/i-wHGmjVF/0/NdSHjSzVThMgDLWXJC2H7VB6ZfmWN8kvC3N8DNrtR/L/IMG_0738-L.jpg",
   },
 };
 
@@ -110,16 +110,16 @@ export const TOUR_STOPS = [
           "開始活動前向下捲動至「選項 (Options)」或「目標 (Target)」> 開啟「時間目標」設定為 6 小時，時間到達提醒時按下按鈕儲存。",
       },
       {
-        brand: "Nike Run Club (手機最推薦)",
-        method: "目標時間自動停錶",
+        brand: "Nike Run Club",
+        method: "目標時間設定",
         steps:
-          "主畫面點擊「設定目標 (Set a Goal)」> 選擇「時間 (Time)」手動調整至 6:00:00 > 點擊開始，6 小時屆滿時 App 會自動完成並儲存紀錄。",
+          "主畫面點擊「設定目標 (Set a Goal)」> 選擇「時間 (Time)」手動調整至 6:00:00 > 點擊開始，達成 6 小時目標時手錶會震動提醒，請立即按停紀錄。",
       },
       {
-        brand: "ASICS Runkeeper (手機 App)",
+        brand: "ASICS Runkeeper",
         method: "目標訓練自動計時",
         steps:
-          "點擊「選取訓練 (Select Workout)」>「目標訓練 (Target Pace/Duration)」> 選擇「時間目標」並設定為 6 小時。",
+          "點擊「選取訓練 (Select Workout)」>「目標訓練 (Target Pace/Duration)」> 選擇「時間目標」並設定為 6 小時。達成 6 小時目標時手錶會震動提醒，請立即按停紀錄。",
       },
     ],
     nutritionTips: [
