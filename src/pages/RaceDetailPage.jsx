@@ -480,7 +480,7 @@ export default function RaceDetailPage() {
               <span>ENDURANCE NUTRITION & SAFETY</span>
             </div>
             <h2 className="mt-2 text-2xl font-black italic uppercase text-white">
-              長距離補給與安全防護建議（新手必讀）
+              長距離補給與安全防護建議
             </h2>
 
             <div className="mt-6 grid gap-6 md:grid-cols-3">
