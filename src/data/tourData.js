@@ -48,7 +48,7 @@ export const TOUR_STOPS = [
     distanceSpec: "單圈 6.0 KM • 限時 6 小時累積里程",
     surface: "平整環湖柏油車道（A區 0K 與 D區 3.3K 設有飲水機與投幣販賣機）",
     sanction: "Official SkateIDSA Supported Event",
-    entryFee: "免費（限額 30 名 • 100% 全自助超馬模式）",
+    entryFee: "免費（限額 30 名 • 100% 全自助模式）",
     registrationUrl:
       "https://docs.google.com/forms/d/e/1FAIpQLSfm203i8v9PMzONXGKj5RxeS2-f8vMjftT4QZnRppYm5pE83A/viewform?usp=header",
     routeDownloadUrl:
@@ -57,8 +57,8 @@ export const TOUR_STOPS = [
       "鳥嘴潭人工湖擁有平整鋪面的環湖車道，是中部絕佳的長距離巡航路線。本次活動採「自助Ultraskate」模式，依循國際長板距離耐力協會（SkateIDSA）官方分組規範計分，挑戰自我耐力極限並貫徹無痕山林精神。",
     highlights: [
       "Official SkateIDSA Supported Event（採 IDSA 官方分組認證）",
-      "限額 30 人 • 免費報名全自助超馬賽制",
-      "NFC 即時感應計圈 ＋ 個人 GPS 6 小時精準結算",
+      "限額 30 人 • 免費報名全自助賽制",
+      "個人 GPS 6 小時結算",
     ],
     hasTrackBlueprint: true,
     schedule: [
