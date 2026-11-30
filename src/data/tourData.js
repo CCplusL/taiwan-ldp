@@ -53,6 +53,8 @@ export const TOUR_STOPS = [
       "https://docs.google.com/forms/d/e/1FAIpQLSfm203i8v9PMzONXGKj5RxeS2-f8vMjftT4QZnRppYm5pE83A/viewform?usp=header",
     routeDownloadUrl:
       "https://drive.google.com/file/d/1k1l0b7aPAs0I97ho1yhQIk3c4JVPMetc/view?usp=drive_link",
+    parkingUrl:
+      "https://web.wra.gov.tw/niaozueitan/Active_Reg.aspx?n=9042&ss=CC488156C8E64D35",
     description:
       "鳥嘴潭人工湖擁有平整鋪面的環湖車道，是中部絕佳的長距離巡航路線。本次活動採「自助Ultraskate」模式，依循國際長板距離耐力協會（SkateIDSA）官方分組規範計分，挑戰自我耐力極限並貫徹無痕山林精神。",
     highlights: [
