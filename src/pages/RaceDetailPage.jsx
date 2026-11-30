@@ -397,6 +397,23 @@ export default function RaceDetailPage() {
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-300">
                 {race.logistics.parking}
+                <div className="border-l-2 border-[#CCFF00] pl-4">
+                <div className="font-mono text-xs font-black text-[#CCFF00] mb-1">
+                  PARKING / 實名停車預約制（必看）
+                </div>
+                <p className="text-zinc-300">{race.logistics.parking}</p>
+
+                {race.parkingUrl && (
+                  <a
+                    href={race.parkingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-2 border border-[#CCFF00] bg-[#CCFF00]/10 px-4 py-2 font-mono text-xs font-black text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
+                  >
+                    <span>前往水利署小客車停車預約系統 ↗</span>
+                  </a>
+                )}
+              </div>
               </p>
             </div>
 
