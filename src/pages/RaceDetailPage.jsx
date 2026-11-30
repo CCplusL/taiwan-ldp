@@ -151,26 +151,6 @@ export default function RaceDetailPage() {
                 本場次尚未開放報名
               </button>
             )}
-            {/* 報名操作按鈕 */}
-          <div className="mt-8 flex flex-wrap items-center gap-4 font-mono">
-            {isOpen ? (
-              <a
-                href={race.registrationUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 bg-[#CCFF00] px-7 py-3.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[4px_4px_0px_#3F3F46]"
-              >
-                <span>REGISTER NOW / 填寫免費報名表單（限額 30 人）</span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            ) : (
-              <button
-                disabled
-                className="border border-zinc-800 bg-zinc-900 px-7 py-3.5 text-xs font-bold uppercase text-zinc-500 cursor-not-allowed"
-              >
-                本場次尚未開放報名
-              </button>
-            )}
 
             {race.resultSubmitUrl && (
               <a
@@ -183,7 +163,6 @@ export default function RaceDetailPage() {
                 <ExternalLink className="h-4 w-4" />
               </a>
             )}
-          </div>
           </div>
         </div>
       </section>
