@@ -397,20 +397,20 @@ export default function RaceDetailPage() {
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-300">
                 {race.logistics.parking}
-                {race.parkingUrl && (
-  <div className="mt-4">
-    <a
-      href={race.parkingUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-2 border border-[#CCFF00] bg-[#CCFF00]/10 px-4 py-2 font-mono text-xs font-black text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
-    >
-      <span>前往水利署小客車停車預約系統 ↗</span>
-    </a>
-  </div>
-)}
-              </div>
               </p>
+
+              {race.parkingUrl && (
+                <div className="mt-4">
+                  <a
+                    href={race.parkingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 border border-[#CCFF00] bg-[#CCFF00]/10 px-4 py-2 font-mono text-xs font-black text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
+                  >
+                    <span>前往水利署小客車停車預約系統 ↗</span>
+                  </a>
+                </div>
+              )}
             </div>
 
             <div className="border border-zinc-800 bg-[#161618] p-8">
