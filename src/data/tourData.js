@@ -51,6 +51,8 @@ export const TOUR_STOPS = [
     entryFee: "免費（限額 30 名 • 100% 全自助模式）",
     registrationUrl:
       "https://docs.google.com/forms/d/e/1FAIpQLSfm203i8v9PMzONXGKj5RxeS2-f8vMjftT4QZnRppYm5pE83A/viewform?usp=header",
+    resultSubmitUrl:
+      "https://docs.google.com/forms/d/e/1FAIpQLSfnBs9sYjbVFFNcANoRHXV6RESdRNTPb79MDtBCn0QQ47PMrA/viewform?usp=dialog",
     routeDownloadUrl:
       "https://drive.google.com/file/d/1k1l0b7aPAs0I97ho1yhQIk3c4JVPMetc/view?usp=drive_link",
     parkingUrl:
