@@ -15,7 +15,13 @@ import {
   ChevronRight,
   Lock,
 } from "lucide-react";
-import { ORG_CONFIG, TOUR_STOPS, FALLBACK_LEADERBOARD } from "../data/tourData";
+import {
+  ORG_CONFIG,
+  TOUR_STOPS,
+  FALLBACK_LEADERBOARD,
+  PARTNERS,
+  GALLERY_ALBUMS,
+} from "../data/tourData";
 
 export default function HomePage() {
   const nextRace = TOUR_STOPS[0];
@@ -73,6 +79,12 @@ export default function HomePage() {
       return () => clearInterval(pollInterval);
     }
   }, []);
+
+  // 取出前 5 個活動：第 1 個放左側最大格（最新活動），第 2~5 個放右側 4 小格（過往活動）
+  const [featuredAlbum, ...archiveAlbums] = GALLERY_ALBUMS || [];
+
+  const isValidEmbed = (url) => Boolean(url && url.trim() !== "" && !url.includes("KEY"));
+  const isValidLink = (url) => Boolean(url && url.trim() !== "" && !url.includes("你的"));
 
   return (
     <>
@@ -506,6 +518,171 @@ export default function HomePage() {
               <div className="text-2xl font-black text-[#CCFF00]">2026</div>
               <div className="mt-1 text-xs font-bold text-white">創始元年 • 鳥嘴潭 6HR</div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 賽事影像庫 / 左 1 大（最新活動）＋ 右 4 小（過去活動）幻燈片牆 ==================== */}
+      <section id="gallery" className="border-t border-zinc-800 bg-[#141414] py-16">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+                /// MEDIA ARCHIVE • SMUGMUG SLIDESHOW WALL
+              </span>
+              <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
+                賽事影像紀實與官方相簿
+              </h2>
+            </div>
+
+            <Link
+              to="/gallery"
+              className="inline-flex items-center gap-1.5 border border-[#CCFF00] bg-[#111111] px-4 py-2 font-mono text-xs font-black uppercase text-[#CCFF00] transition hover:bg-[#CCFF00] hover:text-[#111111]"
+            >
+              <span>VIEW ALL GALLERIES / 進入完整相簿分頁</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {/* 5 格雜誌風幻燈片網格：左 1 大（最新）+ 右 4 小（過去） */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:grid-rows-2">
+            {/* 左側最大格：活動 1（最新主力活動） */}
+            {featuredAlbum && (
+              <div className="flex flex-col border-2 border-[#CCFF00]/80 bg-[#18181B] md:col-span-2 md:row-span-2">
+                <div className="relative flex-1 min-h-[280px] sm:min-h-[380px] w-full bg-black">
+                  {isValidEmbed(featuredAlbum.smugmugEmbedUrl) ? (
+                    <iframe
+                      src={featuredAlbum.smugmugEmbedUrl}
+                      title={featuredAlbum.title}
+                      className="h-full w-full border-0"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex h-full min-h-[280px] w-full flex-col items-center justify-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:14px_14px] p-6 text-center font-mono">
+                      <span className="border border-zinc-700 bg-[#111111] px-3 py-1 text-xs font-black text-[#CCFF00]">
+                        /// COMING SOON
+                      </span>
+                      <span className="mt-2 text-xs text-zinc-500">
+                        賽事影像整理上傳中
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-zinc-800 bg-[#111111] px-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] font-black text-[#CCFF00]">
+                      {featuredAlbum.tag || "LATEST EVENT // 01"}
+                    </div>
+                    <div className="truncate text-sm font-black text-white">
+                      {featuredAlbum.title}
+                    </div>
+                  </div>
+                  {isValidLink(featuredAlbum.smugmugAlbumUrl) && (
+                    <a
+                      href={featuredAlbum.smugmugAlbumUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 bg-[#CCFF00] px-3 py-1.5 font-mono text-[11px] font-black uppercase text-[#111111] transition hover:bg-white"
+                    >
+                      開啟相簿 ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 右側 4 個小格：活動 2 ~ 活動 5（過去活動） */}
+            {archiveAlbums.slice(0, 4).map((album, idx) => (
+              <div
+                key={album.id}
+                className="flex flex-col border border-zinc-800 bg-[#18181B] transition hover:border-zinc-600"
+              >
+                <div className="relative aspect-[16/10] w-full bg-black">
+                  {isValidEmbed(album.smugmugEmbedUrl) ? (
+                    <iframe
+                      src={album.smugmugEmbedUrl}
+                      title={album.title}
+                      className="h-full w-full border-0"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:12px_12px] p-4 text-center font-mono">
+                      <span className="text-[11px] font-bold tracking-widest text-zinc-600">
+                        /// UPCOMING GALLERY
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-zinc-800 bg-[#111111] px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[9px] font-bold text-zinc-400">
+                      {album.tag || `ARCHIVE // 0${idx + 2}`}
+                    </div>
+                    <div className="truncate text-xs font-bold text-zinc-200">
+                      {album.title}
+                    </div>
+                  </div>
+                  {isValidLink(album.smugmugAlbumUrl) && (
+                    <a
+                      href={album.smugmugAlbumUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 font-mono text-[10px] font-bold text-[#CCFF00] hover:underline"
+                    >
+                      相簿 ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 合作廠商 / PARTNERS ==================== */}
+      <section id="partners" className="border-t border-zinc-800 bg-[#111111] py-16">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-8">
+            <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+              /// OFFICIAL PARTNERS & SPONSORS
+            </span>
+            <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
+              合作廠商與支持單位
+            </h2>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {(PARTNERS || []).map((partner) => (
+              <a
+                key={partner.name}
+                href={partner.websiteUrl || "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex flex-col justify-between border border-zinc-800 bg-[#161618] p-6 transition hover:border-[#CCFF00]"
+              >
+                <div>
+                  {partner.logoUrl ? (
+                    <div className="mb-4 flex h-16 items-center">
+                      <img
+                        src={partner.logoUrl}
+                        alt={partner.name}
+                        className="max-h-14 w-auto max-w-[210px] object-contain transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className="text-xl font-black italic tracking-tight text-white transition group-hover:text-[#CCFF00]">
+                      {partner.name}
+                    </div>
+                  )}
+                  <div className="mt-2 font-mono text-[11px] font-bold text-zinc-400">
+                    {partner.role}
+                  </div>
+                </div>
+                <div className="mt-4 font-mono text-[11px] font-bold text-[#CCFF00] opacity-80 group-hover:opacity-100">
+                  VISIT PARTNER ↗
+                </div>
+              </a>
+            ))}
           </div>
         </div>
       </section>

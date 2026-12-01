@@ -192,3 +192,58 @@ export const GLOBAL_6HR_BENCHMARKS = [
   { event: "GoSkate 6h UK 2025", athlete: "Michael Preedy", mileage: "118.00 km" },
   { event: "Brasil 6 Hour Ultraskate 2024", athlete: "Holger Witzel", mileage: "104.00 km" },
 ];
+
+export const PARTNERS = [
+  {
+    name: "SkateIDSA",
+    role: "OFFICIAL SANCTIONING / 國際長板距離耐力協會規範認證",
+    logoUrl: "/skate_idsa_logo-01.png", // 填入 public 內的檔名（如 "/logo-skateidsa.png"）或完整 https://... 圖片網址；留空 "" 則顯示文字標章
+    websiteUrl: "https://www.theidsa.org/",
+  },
+];
+
+// 賽事影像庫相簿清單（支援 3 欄等大網格無限往下新增）
+export const GALLERY_ALBUMS = [
+  {
+    id: "event-01",
+    tag: "EVENT // 01",
+    title: "20250531 超過我就是你不隊 輪播測試",
+    smugmugAlbumUrl: "https://ccpluswei.smugmug.com/2025/20250531---------/n-pZDhQK",
+    smugmugEmbedUrl: "https://ccpluswei.smugmug.com/frame/slideshow?key=76xhSQ&speed=3&transition=fade&autoStart=1&captions=0&navigation=0&playButton=0&randomize=1&transitionSpeed=2",
+  },
+  {
+    id: "event-02",
+    tag: "EVENT // 02",
+    title: "Coming SOON",
+    smugmugAlbumUrl: "",
+    smugmugEmbedUrl: "",
+  },
+  {
+    id: "event-03",
+    tag: "EVENT // 03",
+    title: "Coming SOON",
+    smugmugAlbumUrl: "",
+    smugmugEmbedUrl: "",
+  },
+  {
+    id: "event-04",
+    tag: "EVENT // 04",
+    title: "Coming SOON",
+    smugmugAlbumUrl: "",
+    smugmugEmbedUrl: "",
+  },
+  {
+    id: "event-05",
+    tag: "EVENT // 05",
+    title: "Coming SOON",
+    smugmugAlbumUrl: "",
+    smugmugEmbedUrl: "",
+  },
+  {
+    id: "event-06",
+    tag: "EVENT // 06",
+    title: "Coming SOON",
+    smugmugAlbumUrl: "",
+    smugmugEmbedUrl: "",
+  },
+];
