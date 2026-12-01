@@ -5,6 +5,7 @@ import { ORG_CONFIG, TOUR_STOPS } from "./data/tourData";
 import HomePage from "./pages/HomePage";
 import RaceDetailPage from "./pages/RaceDetailPage";
 import StandingsPage from "./pages/StandingsPage";
+import GalleryPage from "./pages/GalleryPage";
 
 export default function App() {
   const openRaces = TOUR_STOPS.filter((stop) => stop.status === "OPEN");
@@ -36,7 +37,7 @@ export default function App() {
               </div>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-7 text-xs font-mono font-bold tracking-wider uppercase text-zinc-300">
+            <nav className="hidden md:flex items-center gap-6 text-xs font-mono font-bold tracking-wider uppercase text-zinc-300">
               <Link to="/" className="hover:text-[#CCFF00] transition">
                 [ 01. 聯盟總覽 ]
               </Link>
@@ -49,6 +50,9 @@ export default function App() {
               </a>
               <Link to="/standings" className="hover:text-[#CCFF00] transition">
                 [ 04. 2026 排行榜 ]
+              </Link>
+              <Link to="/gallery" className="hover:text-[#CCFF00] transition">
+                [ 05. 賽事相簿 ]
               </Link>
             </nav>
 
@@ -69,23 +73,26 @@ export default function App() {
                 ENTRY / 選擇場次 ({openRaces.length})
               </button>
             )}
-        </div>
+          </div>
 
-        {/* 手機版專屬分頁導覽列 */}
-        <div className="flex items-center gap-4 overflow-x-auto border-t border-zinc-800 bg-[#111111] px-6 py-2.5 font-mono text-xs font-bold md:hidden whitespace-nowrap">
-          <Link to="/" className="text-zinc-300 hover:text-[#CCFF00]">
-            [ 01. 賽事總覽 ]
-          </Link>
-          <Link to="/races/nzt-6hr-2026" className="text-[#CCFF00]">
-            [ 02. 鳥嘴潭 6HR ]
-          </Link>
-          <Link to="/standings" className="text-zinc-300 hover:text-[#CCFF00]">
-            [ 03. 2026 排行榜 ]
-          </Link>
-        </div>
-      </header>
+          {/* 手機版專屬分頁導覽列 */}
+          <div className="flex items-center gap-4 overflow-x-auto border-t border-zinc-800 bg-[#111111] px-6 py-2.5 font-mono text-xs font-bold md:hidden whitespace-nowrap">
+            <Link to="/" className="text-zinc-300 hover:text-[#CCFF00]">
+              [ 01. 賽事總覽 ]
+            </Link>
+            <Link to="/races/nzt-6hr-2026" className="text-[#CCFF00]">
+              [ 02. 鳥嘴潭 6HR ]
+            </Link>
+            <Link to="/standings" className="text-zinc-300 hover:text-[#CCFF00]">
+              [ 03. 2026 排行榜 ]
+            </Link>
+            <Link to="/gallery" className="text-zinc-300 hover:text-[#CCFF00]">
+              [ 04. 賽事相簿 ]
+            </Link>
+          </div>
+        </header>
 
-      {/* 多場賽事報名選擇彈出視窗 */}
+        {/* 多場賽事報名選擇彈出視窗 */}
         {isEntryModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <div className="w-full max-w-lg border-2 border-[#CCFF00] bg-[#18181B] p-6 sm:p-8 shadow-[8px_8px_0px_#CCFF00]">
@@ -142,6 +149,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/races/:raceId" element={<RaceDetailPage />} />
             <Route path="/standings" element={<StandingsPage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
           </Routes>
         </main>
 
@@ -189,6 +197,10 @@ export default function App() {
 
               <Link to="/standings" className="hover:text-[#CCFF00] transition">
                 2026 STANDINGS
+              </Link>
+
+              <Link to="/gallery" className="hover:text-[#CCFF00] transition">
+                GALLERY
               </Link>
 
               <a
