@@ -1,7 +1,7 @@
 export const ORG_CONFIG = {
   brandEn: "DISTANCE SKATEBOARDING TAIWAN — LDP",
   brandShort: "TAIWAN LDP",
-  brandZh: "台灣滑板長距離耐力聯盟",
+  brandZh: "台灣長距離滑板聯盟",
   heroHeadline: "探索台灣指標賽道，定義滑板耐力極限",
   heroDescription:
     "致力於推廣台灣滑板長距離耐力運動（Long Distance Pumping & Pushing）。從 2026 首站南投鳥嘴潭出發，打造純粹、透明且具公信力的長距離耐力賽事與完賽認證體系。",
