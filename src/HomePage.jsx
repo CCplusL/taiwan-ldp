@@ -1,0 +1,691 @@
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router";
+import {
+  Calendar,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  Compass,
+  Trophy,
+  CheckCircle2,
+  Flame,
+  Radio,
+  Award,
+  ArrowUpRight,
+  ChevronRight,
+  Lock,
+} from "lucide-react";
+import {
+  ORG_CONFIG,
+  TOUR_STOPS,
+  FALLBACK_LEADERBOARD,
+  PARTNERS,
+  GALLERY_ALBUMS,
+} from "../data/tourData";
+
+export default function HomePage() {
+  const nextRace = TOUR_STOPS[0];
+
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [leaderboard, setLeaderboard] = useState(FALLBACK_LEADERBOARD);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState("載入中...");
+  const [heroImgError, setHeroImgError] = useState(false);
+
+  // 倒數計時器
+  useEffect(() => {
+    const target = new Date(nextRace.targetTimestamp).getTime();
+    const updateTimer = () => {
+      const diff = target - new Date().getTime();
+      if (diff <= 0) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        return;
+      }
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / 1000 / 60) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [nextRace.targetTimestamp]);
+
+  // 抓取 Google Sheets 即時成績
+  const handleRefreshLeaderboard = async () => {
+    if (!ORG_CONFIG.googleSheetApiUrl) return;
+    setIsRefreshing(true);
+    try {
+      const res = await fetch(ORG_CONFIG.googleSheetApiUrl);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setLeaderboard(data);
+        setLastUpdated(`LIVE SYNC • ${new Date().toLocaleTimeString()}`);
+      }
+    } catch (err) {
+      console.error("讀取試算表失敗:", err);
+      setLastUpdated("同步失敗，請檢查部署權限");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (ORG_CONFIG.googleSheetApiUrl) {
+      handleRefreshLeaderboard();
+      const pollInterval = setInterval(handleRefreshLeaderboard, 30000);
+      return () => clearInterval(pollInterval);
+    }
+  }, []);
+
+  // 取出前 5 個活動：第 1 個放左側最大格（最新活動），第 2~5 個放右側 4 小格（過往活動）
+  const [featuredAlbum, ...archiveAlbums] = GALLERY_ALBUMS || [];
+
+  const isValidEmbed = (url) => Boolean(url && url.trim() !== "" && !url.includes("KEY"));
+  const isValidLink = (url) => Boolean(url && url.trim() !== "" && !url.includes("你的"));
+
+  return (
+    <>
+      {/* ==================== 街頭滑板誌首屏 Hero Section ==================== */}
+      <section className="relative overflow-hidden border-b border-zinc-800 bg-[#141414] pt-14 pb-20 sm:pt-20 sm:pb-24">
+        {!heroImgError ? (
+          <>
+            <img
+              src={ORG_CONFIG.images.heroBg}
+              alt="Taiwan LDP 現場背景"
+              onError={() => setHeroImgError(true)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35 grayscale contrast-125"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#111111]/85 via-[#111111]/75 to-[#111111]" />
+          </>
+        ) : (
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:16px_16px]" />
+        )}
+
+        <div className="relative mx-auto max-w-6xl px-6">
+          <div className="inline-flex items-center gap-2 bg-zinc-900/90 border border-zinc-700 px-3.5 py-1.5 text-xs font-mono font-bold text-[#CCFF00] -rotate-1">
+            <Flame className="h-3.5 w-3.5 text-[#FF3B30]" />
+            <span>{ORG_CONFIG.brandEn}</span>
+          </div>
+
+          <h1 className="mt-6 text-4xl font-black italic tracking-tight text-white sm:text-6xl lg:text-7xl uppercase leading-[1.05] drop-shadow-md">
+            {ORG_CONFIG.brandZh}
+            <span className="mt-2 block text-2xl sm:text-4xl font-black not-italic text-[#CCFF00]">
+              {ORG_CONFIG.heroHeadline}
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-200 sm:text-lg bg-[#111111]/90 p-4 border-l-4 border-[#CCFF00] backdrop-blur-xs">
+            {ORG_CONFIG.heroDescription}
+          </p>
+
+          {/* 2026 核心指標欄 */}
+          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="bg-[#1A1A1C]/90 backdrop-blur-xs border border-zinc-800 p-5">
+              <div className="font-mono text-[11px] font-bold uppercase text-zinc-400">
+                SEASON // 賽季年度
+              </div>
+              <div className="mt-1 font-mono text-2xl font-black text-white sm:text-3xl">
+                2026 <span className="text-sm font-bold text-[#CCFF00]">VOL.01</span>
+              </div>
+            </div>
+            <div className="bg-[#1A1A1C]/90 backdrop-blur-xs border border-zinc-800 p-5">
+              <div className="font-mono text-[11px] font-bold uppercase text-zinc-400">
+                FORMAT // 首站賽制
+              </div>
+              <div className="mt-1 font-mono text-2xl font-black text-white sm:text-3xl">
+                6HR LOOP
+              </div>
+            </div>
+            <div className="bg-[#1A1A1C]/90 backdrop-blur-xs border border-zinc-800 p-5">
+              <div className="font-mono text-[11px] font-bold uppercase text-zinc-400">
+                TELEMETRY // 感應計時
+              </div>
+              <div className="mt-1 font-mono text-2xl font-black text-[#CCFF00] sm:text-3xl">
+                NFC LIVE <span className="text-sm font-bold text-zinc-400">(測試中)</span>
+              </div>
+            </div>
+            <div className="bg-[#1A1A1C]/90 backdrop-blur-xs border border-zinc-800 p-5">
+              <div className="font-mono text-[11px] font-bold uppercase text-zinc-400">
+                CIRCUIT // 單圈里程
+              </div>
+              <div className="mt-1 font-mono text-2xl font-black text-white sm:text-3xl">
+                6.00 <span className="text-sm font-bold text-[#CCFF00]">KM</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2026 焦點賽事海報看板 */}
+          <div className="mt-10 bg-[#1C1C1E]/95 backdrop-blur-sm border-2 border-[#CCFF00] p-6 sm:p-10 shadow-[8px_8px_0px_#CCFF00]">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-block bg-[#FF3B30] px-2.5 py-1 text-[11px] font-mono font-black uppercase tracking-widest text-white">
+                    2026 OFFICIAL EVENT • 開放報名中
+                  </span>
+                  <span className="inline-flex items-center gap-1 border border-[#CCFF00]/60 bg-[#111111] px-2.5 py-1 text-[11px] font-mono font-bold text-[#CCFF00]">
+                    <Award className="h-3.5 w-3.5" />
+                    {nextRace.sanction}
+                  </span>
+                </div>
+
+                <Link to={`/races/${nextRace.id}`} className="group block mt-3">
+                  <h2 className="text-2xl font-black italic text-white sm:text-4xl group-hover:text-[#CCFF00] transition">
+                    {nextRace.title} →
+                  </h2>
+                </Link>
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-mono text-zinc-300">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-[#CCFF00]" />
+                    {nextRace.date}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-[#CCFF00]" />
+                    {nextRace.venue}
+                  </span>
+                </div>
+
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    to={`/races/${nextRace.id}`}
+                    className="inline-flex items-center gap-2 bg-[#CCFF00] px-6 py-3 text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition"
+                  >
+                    <span>RACE BRIEFING / 查看賽事簡章與賽道</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                  <a
+                    href={nextRace.registrationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 border border-zinc-600 bg-[#111111] px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider text-white hover:border-[#CCFF00] hover:text-[#CCFF00] transition"
+                  >
+                    <span>GOOGLE FORM / 直接報名</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* 翻頁電子錶倒數計時器 */}
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                {[
+                  { label: "DAYS", value: timeLeft.days },
+                  { label: "HRS", value: timeLeft.hours },
+                  { label: "MIN", value: timeLeft.minutes },
+                  { label: "SEC", value: timeLeft.seconds },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex flex-col items-center justify-center bg-[#111111] border border-zinc-700 px-3.5 py-3 min-w-[64px] sm:min-w-[76px]"
+                  >
+                    <span className="font-mono text-2xl font-black text-[#CCFF00] sm:text-3xl">
+                      {String(item.value).padStart(2, "0")}
+                    </span>
+                    <span className="mt-1 font-mono text-[10px] font-bold tracking-widest text-zinc-400">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 2026 賽事總覽與未來伏筆 (雙欄配置) ==================== */}
+      <section id="tour" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+        <div className="mb-10">
+          <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+            /// 2026 SEASON & BEYOND
+          </span>
+          <h2 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-4xl uppercase">
+            年度賽事規劃
+          </h2>
+          <p className="mt-2 text-sm sm:text-base text-zinc-400">
+            2026 創始元年首站於南投鳥嘴潭起跑，更多台灣指標長距離賽道正在籌備解鎖中。
+          </p>
+        </div>
+
+        {/* 左側：2026 鳥嘴潭主場卡片 / 右側：COMING SOON 神秘伏筆卡片 */}
+        <div className="grid gap-8 lg:grid-cols-12">
+          {/* 左側 7 欄：2026 鳥嘴潭 6HR 創始站 */}
+          <div className="lg:col-span-7 flex flex-col justify-between border-2 border-[#CCFF00] bg-[#18181B] p-7 sm:p-9 shadow-[6px_6px_0px_#CCFF00]">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                <span className="text-xs font-bold text-zinc-400">
+                  {nextRace.stopCode}
+                </span>
+                <span className="bg-[#CCFF00] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#111111]">
+                  {nextRace.statusLabel}
+                </span>
+              </div>
+
+              <Link to={`/races/${nextRace.id}`} className="block mt-4 group">
+                <h3 className="text-2xl sm:text-3xl font-black text-white group-hover:text-[#CCFF00] transition">
+                  {nextRace.title}
+                </h3>
+                <p className="mt-1 font-mono text-xs text-zinc-500">
+                  {nextRace.enTitle}
+                </p>
+              </Link>
+
+              <p className="mt-4 text-sm sm:text-base leading-relaxed text-zinc-300">
+                {nextRace.description}
+              </p>
+
+              <div className="mt-6 space-y-2.5 border-t border-zinc-800 pt-5 text-xs font-mono">
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">DATE</span>
+                  <span className="font-bold text-zinc-200 text-right">{nextRace.date}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">LOCATION</span>
+                  <span className="font-bold text-zinc-200 text-right">{nextRace.regionLabel}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">FORMAT</span>
+                  <span className="font-bold text-[#CCFF00] text-right">{nextRace.distanceSpec}</span>
+                </div>
+              </div>
+
+              <ul className="mt-6 space-y-2">
+                {nextRace.highlights.map((item) => (
+                  <li key={item} className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                    <CheckCircle2 className="h-4 w-4 text-[#CCFF00] shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-8 pt-4 flex flex-col sm:flex-row gap-3">
+              <Link
+                to={`/races/${nextRace.id}`}
+                className="flex-1 flex items-center justify-center gap-2 bg-[#CCFF00] px-5 py-3.5 text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition"
+              >
+                <span>RACE DETAILS / 查看簡章與賽道</span>
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+              <a
+                href={nextRace.registrationUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 border border-zinc-700 bg-[#111111] px-5 py-3.5 text-xs font-mono font-bold uppercase tracking-wider text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00] transition"
+              >
+                <span>REGISTER / 報名</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+
+          {/* 右側 5 欄：COMING SOON 街頭伏筆卡片 */}
+          <div className="lg:col-span-5 flex flex-col justify-between border-2 border-dashed border-zinc-700 bg-[#141416] p-7 sm:p-9 relative overflow-hidden bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:14px_14px]">
+            <div>
+              <div className="flex items-center justify-between font-mono">
+                <span className="text-xs font-bold text-zinc-500">
+                  NEXT CHAPTER // ???
+                </span>
+                <span className="inline-flex items-center gap-1.5 border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-black uppercase text-zinc-400">
+                  <Lock className="h-3 w-3 text-[#CCFF00]" />
+                  LOCKED
+                </span>
+              </div>
+
+              <div className="mt-8">
+                <span className="inline-block bg-zinc-900 border border-zinc-700 px-3 py-1 font-mono text-xs font-black tracking-widest text-[#CCFF00] -rotate-2">
+                  STAY TUNED
+                </span>
+                <h3 className="mt-4 text-4xl sm:text-5xl font-black italic tracking-tighter text-white uppercase">
+                  COMING
+                  <span className="block text-zinc-600">SOON...</span>
+                </h3>
+              </div>
+
+              <p className="mt-6 text-sm leading-relaxed text-zinc-400 bg-[#111111]/90 p-4 border-l-2 border-zinc-700">
+                新的路線正在實地勘查與測距中。無論是更長距離的耐力突破，或是全新地形的巡航挑戰，Taiwan LDP 下一站指標賽即將揭曉。
+              </p>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-zinc-800/80 font-mono">
+              <div className="flex justify-between text-xs text-zinc-500 mb-4">
+                <span>STATUS</span>
+                <span className="text-zinc-300 font-bold">ROUTE SCOUTING IN PROGRESS</span>
+              </div>
+              <div className="w-full border border-zinc-800 bg-[#111111] px-5 py-3.5 text-center text-xs font-bold uppercase tracking-widest text-zinc-500 select-none">
+                /// TO BE ANNOUNCED
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== Taiwan LDP 賽事標準 ==================== */}
+      <section id="standards" className="border-y border-zinc-800 bg-[#161618] py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="max-w-2xl">
+            <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+              /// SERIES STANDARDS
+            </span>
+            <h2 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-4xl uppercase">
+              Taiwan LDP 賽事統一規範
+            </h2>
+          </div>
+
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-[#111111] p-6 border border-zinc-800">
+              <Compass className="h-6 w-6 text-[#CCFF00]" />
+              <h3 className="mt-4 text-base font-black text-white">嚴選長距離賽道</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                賽道皆經過實地路面勘查與 GPX 精準測距，確保適合長時間 Pumping 與 Pushing 巡航。
+              </p>
+            </div>
+            <div className="bg-[#111111] p-6 border border-zinc-800">
+              <Radio className="h-6 w-6 text-[#CCFF00]" />
+              <h3 className="mt-4 text-base font-black text-white">NFC 雲端即時計時</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                導入自主研發的 NFC 感應計時系統，圈數與里程即時同步至官網排行榜。
+              </p>
+            </div>
+            <div className="bg-[#111111] p-6 border border-zinc-800">
+              <ShieldCheck className="h-6 w-6 text-[#CCFF00]" />
+              <h3 className="mt-4 text-base font-black text-white">安全防護第一</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                所有參賽者全程必須配戴合格安全帽，建議加裝護具確保長距離滑行安全。
+              </p>
+            </div>
+            <div className="bg-[#111111] p-6 border border-zinc-800">
+              <Award className="h-6 w-6 text-[#CCFF00]" />
+              <h3 className="mt-4 text-base font-black text-white">完賽紀錄與數據留存</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                所有完賽選手成績永久登錄 Taiwan LDP 資料庫，建立台灣長板耐力社群的官方里程碑。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 即時成績排行榜 (串接 Google Sheets) ==================== */}
+      <section id="leaderboard" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+              <span className="h-2.5 w-2.5 bg-[#FF3B30] animate-ping" />
+              <span>LIVE TELEMETRY BOARD</span>
+            </div>
+            <h2 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-4xl uppercase">
+              即時成績排行榜
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3 font-mono">
+            <span className="text-xs text-zinc-400">{lastUpdated}</span>
+            <button
+              onClick={handleRefreshLeaderboard}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-2 border border-zinc-700 bg-[#1A1A1C] px-4 py-2 text-xs font-bold uppercase text-white hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-[#CCFF00]" : ""}`} />
+              <span>REFRESH</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-hidden border border-zinc-800 bg-[#161618]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse font-mono">
+              <thead>
+                <tr className="border-b border-zinc-800 bg-[#1E1E22] text-xs font-bold uppercase tracking-wider text-zinc-400">
+                  <th className="py-4 px-6">RANK</th>
+                  <th className="py-4 px-6">BIB</th>
+                  <th className="py-4 px-6">RIDER</th>
+                  <th className="py-4 px-6">CATEGORY</th>
+                  <th className="py-4 px-6 text-right">LAPS</th>
+                  <th className="py-4 px-6 text-right">DISTANCE</th>
+                  <th className="py-4 px-6 text-right">LAST CHECK-IN</th>
+                  <th className="py-4 px-6 text-center">STATUS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/80 text-sm">
+                {leaderboard.map((row) => (
+                  <tr key={row.bib} className="hover:bg-zinc-800/40 transition">
+                    <td className="py-4 px-6 font-black">
+                      {row.rank === 1 ? (
+                        <span className="bg-[#CCFF00] text-[#111111] px-2 py-0.5 text-xs">
+                          01
+                        </span>
+                      ) : (
+                        <span className="text-zinc-400">
+                          {String(row.rank).padStart(2, "0")}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-4 px-6 text-xs font-bold text-zinc-400">
+                      {row.bib}
+                    </td>
+                    <td className="py-4 px-6 font-sans font-black text-white text-base">
+                      {row.name}
+                    </td>
+                    <td className="py-4 px-6 font-sans text-xs text-zinc-400">
+                      {row.event}
+                    </td>
+                    <td className="py-4 px-6 text-right font-black text-white">
+                      {row.laps}
+                    </td>
+                    <td className="py-4 px-6 text-right font-black text-[#CCFF00]">
+                      {Number(row.distance).toFixed(2)} KM
+                    </td>
+                    <td className="py-4 px-6 text-right text-zinc-300">
+                      {row.lastLap}
+                    </td>
+                    <td className="py-4 px-6 text-center font-sans">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 text-xs font-bold ${
+                          row.status === "滑行中" || row.status === "進行中"
+                            ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]/40"
+                            : "bg-zinc-800 text-zinc-400"
+                        }`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 2026 完賽名人堂 ==================== */}
+      <section id="hall-of-fame" className="border-t border-zinc-800 bg-[#161618] py-16">
+        <div className="mx-auto max-w-6xl px-6 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+              <Trophy className="h-4 w-4" />
+              <span>TAIWAN LDP HALL OF FAME</span>
+            </div>
+            <h2 className="mt-2 text-2xl font-black italic text-white sm:text-3xl uppercase">
+              台灣長板耐力完賽名人堂
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+              記錄每一位完成 Taiwan LDP 官方賽事的挑戰者。從 2026 鳥嘴潭創始站起步，建立屬於台灣長板距離耐力社群的歷史檔案。
+            </p>
+          </div>
+
+          <div className="flex gap-4 font-mono">
+            <div className="border-2 border-[#CCFF00] bg-[#111111] px-8 py-5 text-center shadow-[4px_4px_0px_#CCFF00]">
+              <div className="text-2xl font-black text-[#CCFF00]">2026</div>
+              <div className="mt-1 text-xs font-bold text-white">創始元年 • 鳥嘴潭 6HR</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 賽事影像庫 / 左 1 大（最新活動）＋ 右 4 小（過去活動）幻燈片牆 ==================== */}
+      <section id="gallery" className="border-t border-zinc-800 bg-[#141414] py-16">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+                /// MEDIA ARCHIVE • SMUGMUG SLIDESHOW WALL
+              </span>
+              <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
+                賽事影像紀實與官方相簿
+              </h2>
+            </div>
+
+            <Link
+              to="/gallery"
+              className="inline-flex items-center gap-1.5 border border-[#CCFF00] bg-[#111111] px-4 py-2 font-mono text-xs font-black uppercase text-[#CCFF00] transition hover:bg-[#CCFF00] hover:text-[#111111]"
+            >
+              <span>VIEW ALL GALLERIES / 進入完整相簿分頁</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {/* 5 格雜誌風幻燈片網格：左 1 大（最新）+ 右 4 小（過去） */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:grid-rows-2">
+            {/* 左側最大格：活動 1（最新主力活動） */}
+            {featuredAlbum && (
+              <div className="flex flex-col border-2 border-[#CCFF00]/80 bg-[#18181B] md:col-span-2 md:row-span-2">
+                <div className="relative flex-1 min-h-[280px] sm:min-h-[380px] w-full bg-black">
+                  {isValidEmbed(featuredAlbum.smugmugEmbedUrl) ? (
+                    <iframe
+                      src={featuredAlbum.smugmugEmbedUrl}
+                      title={featuredAlbum.title}
+                      className="h-full w-full border-0"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex h-full min-h-[280px] w-full flex-col items-center justify-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:14px_14px] p-6 text-center font-mono">
+                      <span className="border border-zinc-700 bg-[#111111] px-3 py-1 text-xs font-black text-[#CCFF00]">
+                        /// COMING SOON
+                      </span>
+                      <span className="mt-2 text-xs text-zinc-500">
+                        賽事影像整理上傳中
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-zinc-800 bg-[#111111] px-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] font-black text-[#CCFF00]">
+                      {featuredAlbum.tag || "LATEST EVENT // 01"}
+                    </div>
+                    <div className="truncate text-sm font-black text-white">
+                      {featuredAlbum.title}
+                    </div>
+                  </div>
+                  {isValidLink(featuredAlbum.smugmugAlbumUrl) && (
+                    <a
+                      href={featuredAlbum.smugmugAlbumUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 bg-[#CCFF00] px-3 py-1.5 font-mono text-[11px] font-black uppercase text-[#111111] transition hover:bg-white"
+                    >
+                      開啟相簿 ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 右側 4 個小格：活動 2 ~ 活動 5（過去活動） */}
+            {archiveAlbums.slice(0, 4).map((album, idx) => (
+              <div
+                key={album.id}
+                className="flex flex-col border border-zinc-800 bg-[#18181B] transition hover:border-zinc-600"
+              >
+                <div className="relative aspect-[16/10] w-full bg-black">
+                  {isValidEmbed(album.smugmugEmbedUrl) ? (
+                    <iframe
+                      src={album.smugmugEmbedUrl}
+                      title={album.title}
+                      className="h-full w-full border-0"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:12px_12px] p-4 text-center font-mono">
+                      <span className="text-[11px] font-bold tracking-widest text-zinc-600">
+                        /// UPCOMING GALLERY
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-zinc-800 bg-[#111111] px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[9px] font-bold text-zinc-400">
+                      {album.tag || `ARCHIVE // 0${idx + 2}`}
+                    </div>
+                    <div className="truncate text-xs font-bold text-zinc-200">
+                      {album.title}
+                    </div>
+                  </div>
+                  {isValidLink(album.smugmugAlbumUrl) && (
+                    <a
+                      href={album.smugmugAlbumUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 font-mono text-[10px] font-bold text-[#CCFF00] hover:underline"
+                    >
+                      相簿 ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 合作廠商 / PARTNERS ==================== */}
+      <section id="partners" className="border-t border-zinc-800 bg-[#111111] py-16">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-8">
+            <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+              /// OFFICIAL PARTNERS & SPONSORS
+            </span>
+            <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
+              合作廠商與支持單位
+            </h2>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {(PARTNERS || []).map((partner) => (
+              <a
+                key={partner.name}
+                href={partner.websiteUrl || "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex flex-col justify-between border border-zinc-800 bg-[#161618] p-6 transition hover:border-[#CCFF00]"
+              >
+                <div>
+                  {partner.logoUrl ? (
+                    <div className="mb-4 flex h-16 items-center">
+                      <img
+                        src={partner.logoUrl}
+                        alt={partner.name}
+                        className="max-h-14 w-auto max-w-[210px] object-contain transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className="text-xl font-black italic tracking-tight text-white transition group-hover:text-[#CCFF00]">
+                      {partner.name}
+                    </div>
+                  )}
+                  <div className="mt-2 font-mono text-[11px] font-bold text-zinc-400">
+                    {partner.role}
+                  </div>
+                </div>
+                <div className="mt-4 font-mono text-[11px] font-bold text-[#CCFF00] opacity-80 group-hover:opacity-100">
+                  VISIT PARTNER ↗
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
