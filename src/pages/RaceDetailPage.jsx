@@ -20,11 +20,13 @@ import {
   FileWarning,
 } from "lucide-react";
 import { ORG_CONFIG, TOUR_STOPS } from "../data/tourData";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function RaceDetailPage() {
   const { raceId } = useParams();
   const race = TOUR_STOPS.find((item) => item.id === raceId);
   const [imgError, setImgError] = useState({ track1: false, track2: false });
+  const { lang, ui, pick } = useLanguage();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -33,19 +35,22 @@ export default function RaceDetailPage() {
   if (!race) {
     return (
       <div className="mx-auto max-w-4xl px-6 py-32 text-center">
-        <h1 className="text-2xl font-black text-white">找不到此賽事頁面</h1>
+        <h1 className="text-2xl font-black text-white">
+          {pick("找不到此賽事頁面", "Event Page Not Found")}
+        </h1>
         <Link
           to="/"
           className="mt-6 inline-flex items-center gap-2 bg-[#CCFF00] px-6 py-3 text-xs font-mono font-black uppercase text-[#111111] hover:bg-white transition"
         >
           <ArrowLeft className="h-4 w-4" />
-          返回 Taiwan LDP 首頁
+          {pick("返回 Taiwan LDP 首頁", "Back to Taiwan LDP Home")}
         </Link>
       </div>
     );
   }
 
   const isOpen = race.status === "OPEN";
+  const activeRules = lang === "en" && race.enRules ? race.enRules : race.rules;
 
   return (
     <div className="bg-[#111111] pb-24 text-[#F5F5F0]">
@@ -57,7 +62,7 @@ export default function RaceDetailPage() {
             className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase text-zinc-400 hover:text-[#CCFF00] transition"
           >
             <ArrowLeft className="h-4 w-4" />
-            BACK TO TOUR / 返回年度賽事總覽
+            {pick("BACK TO TOUR / 返回年度賽事總覽", "BACK TO SEASON OVERVIEW")}
           </Link>
 
           <div className="mt-6 flex flex-wrap items-center gap-3 font-mono">
@@ -71,7 +76,7 @@ export default function RaceDetailPage() {
                   : "bg-zinc-800 text-zinc-400"
               }`}
             >
-              {race.statusLabel}
+              {pick(race.statusLabel, race.enStatusLabel)}
             </span>
             <span className="inline-flex items-center gap-1.5 border border-zinc-700 bg-zinc-900 px-3 py-0.5 text-xs font-bold text-[#CCFF00]">
               <Award className="h-3.5 w-3.5" />
@@ -80,7 +85,7 @@ export default function RaceDetailPage() {
           </div>
 
           <h1 className="mt-4 text-3xl font-black italic tracking-tight text-white sm:text-5xl uppercase">
-            {race.title}
+            {pick(race.title, race.enTitle)}
           </h1>
           <p className="mt-2 font-mono text-sm font-bold text-zinc-400">
             {race.enTitle}
@@ -88,12 +93,12 @@ export default function RaceDetailPage() {
 
           {race.tagline && (
             <p className="mt-4 font-bold text-[#CCFF00] text-base sm:text-lg">
-              {race.tagline}
+              {pick(race.tagline, race.enTagline)}
             </p>
           )}
 
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-zinc-300 bg-[#111111]/90 p-4 border-l-4 border-[#CCFF00]">
-            {race.description}
+            {pick(race.description, race.enDescription)}
           </p>
 
           {/* 核心資訊摘要條 */}
@@ -101,33 +106,41 @@ export default function RaceDetailPage() {
             <div className="border border-zinc-800 bg-[#111111] p-4">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-zinc-400">
                 <Calendar className="h-3.5 w-3.5 text-[#CCFF00]" />
-                DATE / 日期
+                {pick("DATE / 日期", "DATE")}
               </div>
-              <div className="mt-1.5 text-sm font-bold text-white">{race.date}</div>
+              <div className="mt-1.5 text-sm font-bold text-white">
+                {pick(race.date, race.enDate)}
+              </div>
             </div>
 
             <div className="border border-zinc-800 bg-[#111111] p-4">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-zinc-400">
                 <Clock className="h-3.5 w-3.5 text-[#CCFF00]" />
-                TIME / 時段
+                {pick("TIME / 時段", "TIME WINDOW")}
               </div>
-              <div className="mt-1.5 text-sm font-bold text-white">{race.timeRange}</div>
+              <div className="mt-1.5 text-sm font-bold text-white">
+                {pick(race.timeRange, race.enTimeRange)}
+              </div>
             </div>
 
             <div className="border border-zinc-800 bg-[#111111] p-4">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-zinc-400">
                 <MapPin className="h-3.5 w-3.5 text-[#CCFF00]" />
-                VENUE / 地點
+                {pick("VENUE / 地點", "VENUE")}
               </div>
-              <div className="mt-1.5 text-sm font-bold text-white">{race.venue}</div>
+              <div className="mt-1.5 text-sm font-bold text-white">
+                {pick(race.venue, race.enVenue)}
+              </div>
             </div>
 
             <div className="border border-zinc-800 bg-[#111111] p-4">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-zinc-400">
                 <Award className="h-3.5 w-3.5 text-[#CCFF00]" />
-                QUOTA & FEE / 名額與費用
+                {pick("QUOTA & FEE / 名額與費用", "QUOTA & ENTRY FEE")}
               </div>
-              <div className="mt-1.5 text-sm font-bold text-[#CCFF00]">{race.entryFee}</div>
+              <div className="mt-1.5 text-sm font-bold text-[#CCFF00]">
+                {pick(race.entryFee, race.enEntryFee)}
+              </div>
             </div>
           </div>
 
@@ -140,7 +153,12 @@ export default function RaceDetailPage() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-[#CCFF00] px-7 py-3.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[4px_4px_0px_#3F3F46]"
               >
-                <span>REGISTER NOW / 填寫免費報名表單（限額 30 人）</span>
+                <span>
+                  {pick(
+                    "REGISTER NOW / 填寫免費報名表單（限額 30 人）",
+                    "REGISTER NOW / FREE ENTRY FORM (30 RIDERS CAP)"
+                  )}
+                </span>
                 <ExternalLink className="h-4 w-4" />
               </a>
             ) : (
@@ -148,7 +166,7 @@ export default function RaceDetailPage() {
                 disabled
                 className="border border-zinc-800 bg-zinc-900 px-7 py-3.5 text-xs font-bold uppercase text-zinc-500 cursor-not-allowed"
               >
-                本場次尚未開放報名
+                {pick("本場次尚未開放報名", "REGISTRATION NOT YET OPEN")}
               </button>
             )}
 
@@ -159,7 +177,12 @@ export default function RaceDetailPage() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
               >
-                <span>SUBMIT RESULT / 賽後回報完賽成績</span>
+                <span>
+                  {pick(
+                    "SUBMIT RESULT / 賽後回報完賽成績",
+                    "SUBMIT RESULT / POST-RACE GPS UPLOAD"
+                  )}
+                </span>
                 <ExternalLink className="h-4 w-4" />
               </a>
             )}
@@ -176,7 +199,7 @@ export default function RaceDetailPage() {
                 /// TRACK BLUEPRINT & FIELD LOG
               </span>
               <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
-                環湖賽道藍圖與現場紀實
+                {pick("環湖賽道藍圖與現場紀實", "Lakeside Circuit Blueprint & Field Log")}
               </h2>
             </div>
 
@@ -249,7 +272,7 @@ export default function RaceDetailPage() {
 
                     <circle cx="48" cy="44" r="3.5" fill="#FFFFFF" />
                     <text x="18" y="32" fill="#A1A1AA" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
-                      NW TURN (D區 3.3K)
+                      {pick("NW TURN (D區 3.3K)", "NW TURN (ZONE D 3.3K)")}
                     </text>
 
                     <circle
@@ -270,7 +293,7 @@ export default function RaceDetailPage() {
                       fontFamily="monospace"
                       fontWeight="900"
                     >
-                      START / A區停車場 (0K)
+                      {pick("START / A區停車場 (0K)", "START / ZONE A LOT (0K)")}
                     </text>
                     <line x1="366" y1="193" x2="366" y2="202" stroke="#22C55E" strokeWidth="2" />
                   </svg>
@@ -300,7 +323,12 @@ export default function RaceDetailPage() {
                       className="flex w-full items-center justify-center gap-2 border border-[#CCFF00] bg-[#111111] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
                     >
                       <Download className="h-4 w-4" />
-                      <span>ROUTE DOWNLOAD / 賽道路線檔案下載</span>
+                      <span>
+                        {pick(
+                          "ROUTE DOWNLOAD / 賽道路線檔案下載",
+                          "ROUTE DOWNLOAD / GPX TRACK FILE"
+                        )}
+                      </span>
                     </a>
                   )}
                 </div>
@@ -312,7 +340,7 @@ export default function RaceDetailPage() {
                   {!imgError.track1 ? (
                     <img
                       src={ORG_CONFIG.images.track1}
-                      alt="鳥嘴潭賽道實景 1"
+                      alt={pick("鳥嘴潭賽道實景 1", "Niaozuitan Course View 1")}
                       onError={() => setImgError((prev) => ({ ...prev, track1: true }))}
                       className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                     />
@@ -320,7 +348,7 @@ export default function RaceDetailPage() {
                     <div className="flex h-full min-h-[190px] flex-col items-center justify-center p-6 text-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:12px_12px]">
                       <Camera className="h-6 w-6 text-[#CCFF00] mb-2" />
                       <span className="font-mono text-xs font-bold text-white">
-                        現場照片預留框：public/track-1.jpg
+                        {pick("現場照片預留框：public/track-1.jpg", "Course Photo Placeholder: public/track-1.jpg")}
                       </span>
                     </div>
                   )}
@@ -333,7 +361,7 @@ export default function RaceDetailPage() {
                   {!imgError.track2 ? (
                     <img
                       src={ORG_CONFIG.images.track2}
-                      alt="鳥嘴潭賽道實景 2"
+                      alt={pick("鳥嘴潭賽道實景 2", "Niaozuitan Course View 2")}
                       onError={() => setImgError((prev) => ({ ...prev, track2: true }))}
                       className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                     />
@@ -341,7 +369,7 @@ export default function RaceDetailPage() {
                     <div className="flex h-full min-h-[190px] flex-col items-center justify-center p-6 text-center bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:12px_12px]">
                       <Camera className="h-6 w-6 text-[#CCFF00] mb-2" />
                       <span className="font-mono text-xs font-bold text-white">
-                        現場照片預留框：public/track-2.jpg
+                        {pick("現場照片預留框：public/track-2.jpg", "Course Photo Placeholder: public/track-2.jpg")}
                       </span>
                     </div>
                   )}
@@ -362,7 +390,7 @@ export default function RaceDetailPage() {
           <div className="lg:col-span-7 space-y-10">
             <div className="border border-zinc-800 bg-[#161618] p-8">
               <h2 className="text-xl font-black italic uppercase text-white">
-                /// SCHEDULE • 活動當日時程表
+                {pick("/// SCHEDULE • 活動當日時程表", "/// EVENT DAY SCHEDULE")}
               </h2>
               <div className="mt-6 divide-y divide-zinc-800">
                 {race.schedule.map((item) => (
@@ -371,7 +399,7 @@ export default function RaceDetailPage() {
                       {item.time}
                     </span>
                     <span className="text-sm font-medium text-zinc-200">
-                      {item.activity}
+                      {pick(item.activity, item.enActivity)}
                     </span>
                   </div>
                 ))}
@@ -382,11 +410,11 @@ export default function RaceDetailPage() {
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 text-[#FF3B30]" />
                 <h2 className="text-xl font-black italic uppercase text-white">
-                  RULES & SAFETY • 賽制計時與場地守則
+                  {pick("RULES & SAFETY • 賽制計時與場地守則", "RULES & SAFETY PROTOCOL")}
                 </h2>
               </div>
               <ul className="mt-6 space-y-4">
-                {race.rules.map((rule, idx) => (
+                {activeRules.map((rule, idx) => (
                   <li key={idx} className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
                     <CheckCircle2 className="h-5 w-5 text-[#CCFF00] shrink-0 mt-0.5" />
                     <span>{rule}</span>
@@ -405,10 +433,13 @@ export default function RaceDetailPage() {
                 <span>MANDATORY PARKING RESERVATION</span>
               </div>
               <h3 className="mt-2 text-lg font-black text-white">
-                小客車停車「實名預約制」必讀
+                {pick(
+                  "小客車停車「實名預約制」必讀",
+                  "Mandatory Car Parking Reservation"
+                )}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-                {race.logistics.parking}
+                {pick(race.logistics.parking, race.logistics.enParking)}
               </p>
 
               {race.parkingUrl && (
@@ -419,7 +450,12 @@ export default function RaceDetailPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 border border-[#CCFF00] bg-[#CCFF00]/10 px-4 py-2 font-mono text-xs font-black text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
                   >
-                    <span>前往水利署小客車停車預約系統 ↗</span>
+                    <span>
+                      {pick(
+                        "前往水利署小客車停車預約系統 ↗",
+                        "WRA Online Parking Reservation Portal ↗"
+                      )}
+                    </span>
                   </a>
                 </div>
               )}
@@ -427,21 +463,29 @@ export default function RaceDetailPage() {
 
             <div className="border border-zinc-800 bg-[#161618] p-8">
               <h3 className="text-lg font-black italic uppercase text-white">
-                /// LOGISTICS • 交通路線指引
+                {pick("/// LOGISTICS • 交通路線指引", "/// TRANSPORTATION LOGISTICS")}
               </h3>
               <div className="mt-5 space-y-5 text-sm text-zinc-300">
                 <div className="flex items-start gap-3">
                   <Car className="h-5 w-5 text-[#CCFF00] shrink-0 mt-0.5" />
                   <div>
-                    <span className="block font-bold text-white">自行開車路線提醒</span>
-                    <p className="mt-1 leading-relaxed text-zinc-400">{race.logistics.driving}</p>
+                    <span className="block font-bold text-white">
+                      {pick("自行開車路線提醒", "Driving & Highway Directions")}
+                    </span>
+                    <p className="mt-1 leading-relaxed text-zinc-400">
+                      {pick(race.logistics.driving, race.logistics.enDriving)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Train className="h-5 w-5 text-[#CCFF00] shrink-0 mt-0.5" />
                   <div>
-                    <span className="block font-bold text-white">大眾運輸轉乘</span>
-                    <p className="mt-1 leading-relaxed text-zinc-400">{race.logistics.transit}</p>
+                    <span className="block font-bold text-white">
+                      {pick("大眾運輸轉乘", "Public Transit & Taxi")}
+                    </span>
+                    <p className="mt-1 leading-relaxed text-zinc-400">
+                      {pick(race.logistics.transit, race.logistics.enTransit)}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -449,16 +493,24 @@ export default function RaceDetailPage() {
 
             <div className="border border-zinc-800 bg-[#161618] p-8">
               <h3 className="text-lg font-black italic uppercase text-white">
-                /// INFO • 集結與補給站點
+                {pick("/// INFO • 集結與補給站點", "/// MEETING POINT & FACILITIES")}
               </h3>
               <div className="mt-5 space-y-4 text-sm">
                 <div>
-                  <span className="block font-mono text-xs text-zinc-500">MEETING POINT / 集結地點</span>
-                  <span className="mt-1 block font-bold text-white">{race.meetingPoint}</span>
+                  <span className="block font-mono text-xs text-zinc-500">
+                    {pick("MEETING POINT / 集結地點", "MEETING POINT")}
+                  </span>
+                  <span className="mt-1 block font-bold text-white">
+                    {pick(race.meetingPoint, race.enMeetingPoint)}
+                  </span>
                 </div>
                 <div>
-                  <span className="block font-mono text-xs text-zinc-500">FACILITIES / 飲水與公廁</span>
-                  <span className="mt-1 block font-bold text-zinc-200">{race.surface}</span>
+                  <span className="block font-mono text-xs text-zinc-500">
+                    {pick("FACILITIES / 飲水與公廁", "FACILITIES & WATER")}
+                  </span>
+                  <span className="mt-1 block font-bold text-zinc-200">
+                    {pick(race.surface, race.enSurface)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -473,23 +525,29 @@ export default function RaceDetailPage() {
               <span>SMARTWATCH & APP SETUP GUIDE</span>
             </div>
             <h2 className="mt-2 text-2xl font-black italic uppercase text-white">
-              6 小時自動停錶設定指南（手錶 / 手機 App）
+              {pick(
+                "6 小時自動停錶設定指南（手錶 / 手機 App）",
+                "6-Hour Auto-Stop Setup Guide (Watch & Mobile App)"
+              )}
             </h2>
             <p className="mt-2 text-sm text-zinc-400">
-              為確保 6 小時屆滿時準確停止計時，建議賽前依照以下步驟設定時間目標：
+              {pick(
+                "為確保 6 小時屆滿時準確停止計時，建議賽前依照以下步驟設定時間目標：",
+                "To ensure accurate timing at the 6-hour mark, configure a 6-hour duration target prior to roll-out:"
+              )}
             </p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {race.watchGuides.map((guide) => (
                 <div key={guide.brand} className="border border-zinc-800 bg-[#111111] p-5">
                   <div className="font-mono text-xs font-black text-[#CCFF00]">
-                    {guide.brand}
+                    {pick(guide.brand, guide.enBrand)}
                   </div>
                   <div className="mt-1 text-sm font-bold text-white">
-                    {guide.method}
+                    {pick(guide.method, guide.enMethod)}
                   </div>
                   <p className="mt-2.5 text-xs leading-relaxed text-zinc-400">
-                    {guide.steps}
+                    {pick(guide.steps, guide.enSteps)}
                   </p>
                 </div>
               ))}
@@ -505,15 +563,17 @@ export default function RaceDetailPage() {
               <span>ENDURANCE NUTRITION & SAFETY</span>
             </div>
             <h2 className="mt-2 text-2xl font-black italic uppercase text-white">
-              長距離補給與安全防護建議
+              {pick("長距離補給與安全防護建議", "Endurance Fueling & Safety Tips")}
             </h2>
 
             <div className="mt-6 grid gap-6 md:grid-cols-3">
               {race.nutritionTips.map((tip) => (
                 <div key={tip.title} className="border-l-2 border-[#CCFF00] bg-[#111111] p-5">
-                  <h3 className="text-base font-black text-white">{tip.title}</h3>
+                  <h3 className="text-base font-black text-white">
+                    {pick(tip.title, tip.enTitle)}
+                  </h3>
                   <p className="mt-2.5 text-xs leading-relaxed text-zinc-300">
-                    {tip.content}
+                    {pick(tip.content, tip.enContent)}
                   </p>
                 </div>
               ))}
@@ -526,9 +586,14 @@ export default function RaceDetailPage() {
           <div className="border border-zinc-800 bg-[#0D0D0F] p-6 sm:p-8 text-xs leading-relaxed text-zinc-400">
             <div className="flex items-center gap-2 font-mono font-black uppercase text-zinc-300 mb-2">
               <FileWarning className="h-4 w-4 text-[#CCFF00]" />
-              <span>LIABILITY WAIVER • 免責聲明與風險承擔</span>
+              <span>
+                {pick(
+                  "LIABILITY WAIVER • 免責聲明與風險承擔",
+                  "LIABILITY WAIVER & ASSUMPTION OF RISK"
+                )}
+              </span>
             </div>
-            <p>{race.disclaimer}</p>
+            <p>{pick(race.disclaimer, race.enDisclaimer)}</p>
           </div>
         )}
       </section>
