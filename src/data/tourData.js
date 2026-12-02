@@ -2,9 +2,9 @@ export const ORG_CONFIG = {
   brandEn: "DISTANCE SKATEBOARDING TAIWAN — LDP",
   brandShort: "TAIWAN LDP",
   brandZh: "台灣長距離滑板聯盟",
-  heroHeadline: "探索台灣指標賽道，定義滑板耐力極限",
+  heroHeadline: "探索台灣指標路線，定義滑板耐力極限",
   heroDescription:
-    "致力於推廣台灣長距離滑板運動（Long Distance Pumping & Pushing）。從 2026 首站南投鳥嘴潭出發，打造純粹、透明且具公信力的長距離賽事與完賽認證體系。",
+    "致力於推廣台灣長距離滑板運動（Long Distance Pumping & Pushing）。從 2026 首站南投鳥嘴潭出發，打造純粹、透明且具公信力的長距離滑板賽事與完賽認證體系。",
   googleSheetApiUrl:
     "https://script.google.com/macros/s/AKfycby3Mg70DJEc6ZZsnkZyegHcI6ytzSDLBVOaUqIJY9qrXIkA_mh1m6yuA5oG-6PLqDr2/exec",
   social: {
@@ -207,7 +207,7 @@ export const GALLERY_ALBUMS = [
   {
     id: "event-01",
     tag: "EVENT // 01",
-    title: "20250531 超過我就是你不隊 輪播測試",
+    title: "20250531 鹿港慶端陽國際龍舟錦標賽 輪播測試",
     smugmugAlbumUrl: "https://ccpluswei.smugmug.com/2025/20250531---------/n-pZDhQK",
     smugmugEmbedUrl: "https://ccpluswei.smugmug.com/frame/slideshow?key=76xhSQ&speed=3&transition=fade&autoStart=1&captions=0&navigation=0&playButton=0&randomize=1&transitionSpeed=2",
   },

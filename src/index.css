@@ -1,1 +1,9 @@
 @import "tailwindcss";
+/* 手機版橫向滑動軌道隱藏預設捲軸 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
