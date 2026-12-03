@@ -54,7 +54,7 @@ const UI_DICT = {
     galleryPageSubtitle:
       "完整收錄 Taiwan LDP 各場賽事與長距離巡航的現場紀錄。點擊相簿右下角連結可直接前往 SmugMug 瀏覽與下載高畫質原圖。",
     tbaText: "即將公開",
-    hofTitle: "台灣長板耐力完賽名人堂",
+    hofTitle: "台灣LDP完賽名人堂",
     hofDesc:
       "記錄每一位完成 Taiwan LDP 官方賽事的挑戰者。從 2026 鳥嘴潭創始站起步，建立屬於台灣長板距離耐力社群的歷史檔案。",
     hofBadge: "創始元年 • 鳥嘴潭 6HR",
