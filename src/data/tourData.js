@@ -562,9 +562,9 @@ export const PILOT_STOPS_2027 = [
     routeDownloadUrl: "",
     parkingUrl: "",
     description:
-      "零紅綠燈、零一般道路的純水岸破百檢定。串聯基隆河、社子島半島堤頂、新店溪雙岸與大漢溪左岸，起終點皆緊鄰臺鐵縱貫線，為每一位長板玩家寫下單日百公里的里程碑。",
+      "水岸破百檢定。串聯基隆河、社子島半島堤頂、新店溪雙岸與大漢溪左岸，起終點皆緊鄰臺鐵縱貫線，為每一位長板玩家寫下單日百公里的里程碑。",
     enDescription:
-      "A pure riverside century benchmark with zero traffic lights and zero public roads. Linking Keelung River, Shezidao peninsula, Xindian River, and Dahan River with direct TRA rail access at both ends.",
+      "The ultimate riverside century benchmark. Connecting the Keelung River, the Shezidao peninsula levee, both banks of the Xindian River, and the left bank of the Dahan River—with both start and finish right next to the TRA Western Trunk Line—this route sets a single-day 100 km milestone for every distance skater.",
     highlights: [
       "100.1 KM 零紅綠燈純水岸綠廊・單日破百里程碑",
       "起點五堵站、終點鶯歌站・臺鐵縱貫線一線直達",
