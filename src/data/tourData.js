@@ -282,10 +282,10 @@ export const GALLERY_ALBUMS = [
   {
     id: "event-01",
     tag: "EVENT // 01",
-    title: "20250531 鹿港慶端陽國際龍舟錦標賽 輪播測試",
-    enTitle: "2025.05.31 Lukang Dragon Boat Festival Slideshow Test",
-    smugmugAlbumUrl: "https://ccpluswei.smugmug.com/2025/20250531---------/n-pZDhQK",
-    smugmugEmbedUrl: "https://ccpluswei.smugmug.com/frame/slideshow?key=76xhSQ&speed=3&transition=fade&autoStart=1&captions=0&navigation=0&playButton=0&randomize=1&transitionSpeed=2",
+    title: "20261212 鳥嘴潭 LDP 6HR 自助耐力挑戰賽",
+    enTitle: "20261212 Niaozuitan LDP 6HR Self-Supported Endurance Challenge",
+    smugmugAlbumUrl: "https://ccpluswei.smugmug.com/2026/20261212-----LDP-6HR--------/n-mSRST4",
+    smugmugEmbedUrl: "https://ccpluswei.smugmug.com/frame/slideshow?key=CMc2RL&speed=3&transition=fade&autoStart=1&captions=0&navigation=0&playButton=0&randomize=0&transitionSpeed=2",
   },
   {
     id: "event-02",
