@@ -73,7 +73,7 @@ function AppShell() {
 
   // 欄位 04 通用年度排行榜
   const navStandingsLabel = pick("[ 04. 年度排行榜 ]", "[ 04. STANDINGS ]");
-  const navStandingsShortLabel = pick("年度排行榜", "STANDINGS");
+  const navStandingsShortLabel = pick("[ 04. 年度排行榜 ]", "[ 04. STANDINGS ]");
 
   return (
     <div className="min-h-screen flex flex-col bg-[#111111] text-[#F5F5F0] font-sans antialiased selection:bg-[#CCFF00] selection:text-[#111111]">
