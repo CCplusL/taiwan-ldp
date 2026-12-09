@@ -19,12 +19,13 @@ import {
   AlertTriangle,
   FileWarning,
 } from "lucide-react";
-import { ORG_CONFIG, TOUR_STOPS } from "../data/tourData";
+import { ORG_CONFIG, TOUR_STOPS, PILOT_STOPS_2027, IDSA_DIVISIONS } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function RaceDetailPage() {
   const { raceId } = useParams();
-  const race = TOUR_STOPS.find((item) => item.id === raceId);
+  const ALL_RACES = [...TOUR_STOPS, ...(PILOT_STOPS_2027 || [])];
+  const race = ALL_RACES.find((item) => item.id === raceId);
   const [imgError, setImgError] = useState({ track1: false, track2: false });
   const { lang, ui, pick } = useLanguage();
 
@@ -67,7 +68,7 @@ export default function RaceDetailPage() {
 
           <div className="mt-6 flex flex-wrap items-center gap-3 font-mono">
             <span className="text-xs font-bold text-zinc-400">
-              {race.stopCode}
+              {race.stopCode || pick(race.code, race.enCode)}
             </span>
             <span
               className={`px-2.5 py-0.5 text-xs font-black uppercase ${
@@ -78,10 +79,12 @@ export default function RaceDetailPage() {
             >
               {pick(race.statusLabel, race.enStatusLabel)}
             </span>
-            <span className="inline-flex items-center gap-1.5 border border-zinc-700 bg-zinc-900 px-3 py-0.5 text-xs font-bold text-[#CCFF00]">
-              <Award className="h-3.5 w-3.5" />
-              {race.sanction}
-            </span>
+            {race.sanction && (
+              <span className="inline-flex items-center gap-1.5 border border-zinc-700 bg-zinc-900 px-3 py-0.5 text-xs font-bold text-[#CCFF00]">
+                <Award className="h-3.5 w-3.5" />
+                {race.sanction}
+              </span>
+            )}
           </div>
 
           <h1 className="mt-4 text-3xl font-black italic tracking-tight text-white sm:text-5xl uppercase">
@@ -146,7 +149,7 @@ export default function RaceDetailPage() {
 
           {/* 報名操作按鈕 */}
           <div className="mt-8 flex flex-wrap items-center gap-4 font-mono">
-            {isOpen ? (
+            {isOpen && race.registrationUrl ? (
               <a
                 href={race.registrationUrl}
                 target="_blank"
@@ -155,8 +158,8 @@ export default function RaceDetailPage() {
               >
                 <span>
                   {pick(
-                    "REGISTER NOW / 填寫免費報名表單（限額 30 人）",
-                    "REGISTER NOW / FREE ENTRY FORM (30 RIDERS CAP)"
+                    "REGISTER NOW / 填寫報名表單",
+                    "REGISTER NOW / ENTRY FORM"
                   )}
                 </span>
                 <ExternalLink className="h-4 w-4" />
@@ -424,18 +427,17 @@ export default function RaceDetailPage() {
             </div>
           </div>
 
-          {/* 右側 5 欄：實名停車預約警告、交通指引與基本資訊 */}
+          {/* 右側 5 欄：停車資訊、交通指引與基本資訊 */}
           <div className="lg:col-span-5 space-y-8">
-            {/* 紅色警示框：小客車實名預約制 */}
             <div className="border-2 border-[#FF3B30] bg-[#1C1414] p-7">
               <div className="flex items-center gap-2 text-[#FF3B30] font-mono text-xs font-black uppercase">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>MANDATORY PARKING RESERVATION</span>
+                <span>PARKING & ACCESS NOTICE</span>
               </div>
               <h3 className="mt-2 text-lg font-black text-white">
                 {pick(
-                  "小客車停車「實名預約制」必讀",
-                  "Mandatory Car Parking Reservation"
+                  "停車與起終點車輛配置須知",
+                  "Parking & Vehicle Logistics Notice"
                 )}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-300">
@@ -506,7 +508,7 @@ export default function RaceDetailPage() {
                 </div>
                 <div>
                   <span className="block font-mono text-xs text-zinc-500">
-                    {pick("FACILITIES / 飲水與公廁", "FACILITIES & WATER")}
+                    {pick("FACILITIES / 飲水與補給", "FACILITIES & RESUPPLY")}
                   </span>
                   <span className="mt-1 block font-bold text-zinc-200">
                     {pick(race.surface, race.enSurface)}
@@ -517,8 +519,8 @@ export default function RaceDetailPage() {
           </div>
         </div>
 
-        {/* ==================== 6 小時運動手錶 / 手機 App 自動停錶設定指南 ==================== */}
-        {race.watchGuides && (
+        {/* ==================== 運動手錶 / 手機 App 紀錄與計時設定指南 ==================== */}
+        {race.watchGuides && race.watchGuides.length > 0 && (
           <div className="border border-zinc-800 bg-[#161618] p-8">
             <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
               <Watch className="h-4 w-4" />
@@ -526,14 +528,14 @@ export default function RaceDetailPage() {
             </div>
             <h2 className="mt-2 text-2xl font-black italic uppercase text-white">
               {pick(
-                "6 小時自動停錶設定指南（手錶 / 手機 App）",
-                "6-Hour Auto-Stop Setup Guide (Watch & Mobile App)"
+                "運動手錶 / 手機 App 紀錄與計時設定指南",
+                "Smartwatch & App Tracking Setup Guide"
               )}
             </h2>
             <p className="mt-2 text-sm text-zinc-400">
               {pick(
-                "為確保 6 小時屆滿時準確停止計時，建議賽前依照以下步驟設定時間目標：",
-                "To ensure accurate timing at the 6-hour mark, configure a 6-hour duration target prior to roll-out:"
+                "為確保完整記錄賽程時間與 GPS 軌跡，建議賽前依照以下步驟確認裝置設定：",
+                "To ensure accurate timing and uninterrupted GPS logging, configure your device prior to roll-out:"
               )}
             </p>
 
@@ -556,7 +558,7 @@ export default function RaceDetailPage() {
         )}
 
         {/* ==================== 長距離補給與防曬防護建議 ==================== */}
-        {race.nutritionTips && (
+        {race.nutritionTips && race.nutritionTips.length > 0 && (
           <div className="border border-zinc-800 bg-[#161618] p-8">
             <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
               <HeartPulse className="h-4 w-4" />

@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router";
 import { ArrowUpRight, X, Globe } from "lucide-react";
-import { ORG_CONFIG, TOUR_STOPS } from "./data/tourData";
+import { ORG_CONFIG, TOUR_STOPS, PILOT_STOPS_2027 } from "./data/tourData";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import HomePage from "./pages/HomePage";
 import RaceDetailPage from "./pages/RaceDetailPage";
@@ -10,16 +10,81 @@ import StandingsPage from "./pages/StandingsPage";
 import GalleryPage from "./pages/GalleryPage";
 
 function AppShell() {
-  const openRaces = TOUR_STOPS.filter((stop) => stop.status === "OPEN");
+  const [now, setNow] = useState(() => Date.now());
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
   const { lang, toggleLang, ui, pick } = useLanguage();
+
+  // 合併所有賽季站點（只要 status 改成 OPEN 就自動納入全站循環）
+  const ALL_RACES = [...TOUR_STOPS, ...(PILOT_STOPS_2027 || [])];
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getStopPhase = (stop) => {
+    const start = new Date(stop.targetTimestamp).getTime();
+    const end = start + (stop.durationHours || 6) * 60 * 60 * 1000;
+    if (stop.status === "COMPLETED" || now >= end) return "COMPLETED";
+    if (now >= start && now < end) return "LIVE";
+    return "UPCOMING";
+  };
+
+  // 篩選所有狀態為 OPEN 且尚未完賽的站點
+  const activeRaces = ALL_RACES.filter(
+    (stop) => stop.status === "OPEN" && getStopPhase(stop) !== "COMPLETED"
+  );
+  // 僅保留「賽前仍可報名」的賽事給右側 ENTRY 按鈕使用
+  const openForEntryRaces = activeRaces.filter(
+    (stop) => getStopPhase(stop) === "UPCOMING" && stop.registrationUrl
+  );
+  // 是否有任何一場賽事正在進行中
+  const hasLiveRace = ALL_RACES.some(
+    (stop) => stop.status === "OPEN" && getStopPhase(stop) === "LIVE"
+  );
+  // 目前焦點賽事
+  const focusRace = activeRaces[0] || null;
+
+  // 欄位 02 動態標籤與路徑
+  const navRaceLabel = focusRace
+    ? focusRace.id === "nzt-6hr-2026"
+      ? ui.navRace
+      : `[ 02. ${pick(focusRace.title, focusRace.enTitle)} ]`
+    : pick("[ 02. 2027 試辦賽季 ]", "[ 02. 2027 PILOT ]");
+
+  const navRaceShortLabel = focusRace
+    ? focusRace.id === "nzt-6hr-2026"
+      ? ui.navRaceShort
+      : pick(focusRace.title, focusRace.enTitle)
+    : pick("2027 試辦賽季", "2027 PILOT");
+
+  const navRaceHref = focusRace ? `/races/${focusRace.id}` : "/#tour";
+
+  // 欄位 03 動態標籤
+  const navLiveLabel =
+    focusRace || hasLiveRace
+      ? ui.navLive
+      : pick("[ 03. 賽事戰報 ]", "[ 03. RACE LOG ]");
+
+  const navLiveShortLabel =
+    focusRace || hasLiveRace
+      ? ui.navLive
+      : pick("賽事戰報", "RACE LOG");
+
+  // 欄位 04 通用年度排行榜
+  const navStandingsLabel = pick("[ 04. 年度排行榜 ]", "[ 04. STANDINGS ]");
+  const navStandingsShortLabel = pick("年度排行榜", "STANDINGS");
 
   return (
     <div className="min-h-screen flex flex-col bg-[#111111] text-[#F5F5F0] font-sans antialiased selection:bg-[#CCFF00] selection:text-[#111111]">
       {/* 頂部街頭塗鴉風標語條 */}
       <div className="bg-[#CCFF00] text-[#111111] px-4 py-1.5 text-[11px] font-mono font-black tracking-widest uppercase flex justify-between items-center border-b-2 border-[#111111]">
         <span>/// PUSH HARD. PUMP FOREVER. — TAIWAN LDP</span>
-        <span className="hidden sm:inline">2026 SEASON // NIAOZUITAN 6HR</span>
+        <span className="hidden sm:inline">
+          {focusRace
+            ? `${focusRace.metrics?.seasonYear || "2026"} SEASON // ${focusRace.enTitle}`
+            : "2027 PILOT SERIES // COMING SOON"}
+        </span>
       </div>
 
       {/* 全站共用街頭導覽列 */}
@@ -43,22 +108,37 @@ function AppShell() {
             <Link to="/" className="hover:text-[#CCFF00] transition">
               {ui.navOverview}
             </Link>
-            <Link to="/races/nzt-6hr-2026" className="hover:text-[#CCFF00] transition">
-              {ui.navRace}
-            </Link>
+
+            {focusRace ? (
+              <Link to={navRaceHref} className="hover:text-[#CCFF00] transition">
+                {navRaceLabel}
+              </Link>
+            ) : (
+              <a href={navRaceHref} className="hover:text-[#CCFF00] transition">
+                {navRaceLabel}
+              </a>
+            )}
+
             <Link to="/live" className="hover:text-[#CCFF00] transition flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#CCFF00] animate-ping" />
-              {ui.navLive}
+              {hasLiveRace && (
+                <span className="h-2 w-2 rounded-full bg-[#FF3B30] animate-ping" />
+              )}
+              {!hasLiveRace && focusRace && (
+                <span className="h-2 w-2 rounded-full bg-[#CCFF00] animate-ping" />
+              )}
+              {navLiveLabel}
             </Link>
+
             <Link to="/standings" className="hover:text-[#CCFF00] transition">
-              {ui.navStandings}
+              {navStandingsLabel}
             </Link>
+
             <Link to="/gallery" className="hover:text-[#CCFF00] transition">
               {ui.navGallery}
             </Link>
           </nav>
 
-          {/* 右側控制區：中英切換鈕 + 報名按鈕 */}
+          {/* 右側控制區：中英切換鈕 + 動態行動按鈕 */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
@@ -72,41 +152,70 @@ function AppShell() {
               <span className={lang === "en" ? "text-[#CCFF00]" : "text-zinc-500"}>EN</span>
             </button>
 
-            {openRaces.length === 1 ? (
+            {openForEntryRaces.length === 1 ? (
               <a
-                href={openRaces[0].registrationUrl}
+                href={openForEntryRaces[0].registrationUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46]"
               >
                 {ui.entryBtn}
               </a>
-            ) : (
+            ) : openForEntryRaces.length > 1 ? (
               <button
                 onClick={() => setIsEntryModalOpen(true)}
                 className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46] cursor-pointer"
               >
-                {ui.selectEventBtn} ({openRaces.length})
+                {ui.selectEventBtn} ({openForEntryRaces.length})
               </button>
+            ) : hasLiveRace ? (
+              <Link
+                to="/live"
+                className="bg-[#FF3B30] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-white hover:bg-white hover:text-[#111111] transition shadow-[3px_3px_0px_#3F3F46]"
+              >
+                {pick("LIVE / 即時成績 →", "LIVE BOARD →")}
+              </Link>
+            ) : (
+              <Link
+                to="/standings"
+                className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46]"
+              >
+                {pick("RESULTS / 完賽成績 →", "RESULTS →")}
+              </Link>
             )}
           </div>
         </div>
 
-        {/* 手機／平板版專屬分頁導覽列（完整收納 5 大分頁） */}
+        {/* 手機／平板版專屬分頁導覽列 */}
         <div className="no-scrollbar flex items-center gap-4 overflow-x-auto border-t border-zinc-800 bg-[#111111] px-5 py-2.5 font-mono text-xs font-bold lg:hidden whitespace-nowrap">
           <Link to="/" className="text-zinc-300 hover:text-[#CCFF00]">
             {ui.navOverviewShort}
           </Link>
-          <Link to="/races/nzt-6hr-2026" className="text-[#CCFF00]">
-            {ui.navRaceShort}
-          </Link>
+
+          {focusRace ? (
+            <Link to={navRaceHref} className="text-[#CCFF00]">
+              {navRaceShortLabel}
+            </Link>
+          ) : (
+            <a href={navRaceHref} className="text-[#CCFF00]">
+              {navRaceShortLabel}
+            </a>
+          )}
+
           <Link to="/live" className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-[#CCFF00]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00] animate-ping" />
-            {ui.navLive}
+            {hasLiveRace && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF3B30] animate-ping" />
+            )}
+            {!hasLiveRace && focusRace && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00] animate-ping" />
+            )}
+            {navLiveShortLabel}
           </Link>
+
           <Link to="/standings" className="text-zinc-300 hover:text-[#CCFF00]">
-            {ui.navStandingsShort}
+            {navStandingsShortLabel}
           </Link>
+
           <Link to="/gallery" className="text-zinc-300 hover:text-[#CCFF00]">
             {ui.navGalleryShort}
           </Link>
@@ -135,7 +244,7 @@ function AppShell() {
             </div>
 
             <div className="mt-6 space-y-4">
-              {openRaces.map((race) => (
+              {openForEntryRaces.map((race) => (
                 <a
                   key={race.id}
                   href={race.registrationUrl}
@@ -145,7 +254,7 @@ function AppShell() {
                   className="block border border-zinc-700 bg-[#111111] p-4 hover:border-[#CCFF00] transition group"
                 >
                   <div className="flex items-center justify-between font-mono text-xs text-zinc-400">
-                    <span>{race.stopCode}</span>
+                    <span>{race.stopCode || race.code}</span>
                     <span className="text-[#CCFF00]">{pick(race.date, race.enDate)}</span>
                   </div>
                   <div className="mt-1.5 flex items-center justify-between">
@@ -155,7 +264,7 @@ function AppShell() {
                     <ArrowUpRight className="h-5 w-5 text-[#CCFF00] shrink-0" />
                   </div>
                   <div className="mt-1 font-mono text-xs text-zinc-500">
-                    {pick(race.distanceSpec, race.enDistanceSpec)}
+                    {pick(race.distanceSpec || race.spec, race.enDistanceSpec || race.enSpec)}
                   </div>
                 </a>
               ))}
@@ -220,7 +329,7 @@ function AppShell() {
             </Link>
 
             <Link to="/standings" className="hover:text-[#CCFF00] transition">
-              2026 STANDINGS
+              STANDINGS
             </Link>
 
             <Link to="/gallery" className="hover:text-[#CCFF00] transition">
