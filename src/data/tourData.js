@@ -344,7 +344,7 @@ export const GALLERY_ALBUMS = [
 
 export const PILOT_STOPS_2027 = [
   {
-    id: "east-rift-50k-2027",
+    id: "east-longitudinal-50k-2027",
     code: "01｜SCENIC CRUISE · 風景速度站",
     enCode: "01｜SCENIC CRUISE · VALLEY SPEED",
     stopCode: "2027 PILOT // STAGE 01",
@@ -355,7 +355,7 @@ export const PILOT_STOPS_2027 = [
     statusLabel: "COMING SOON",
     enStatusLabel: "COMING SOON",
     title: "花東縱谷中距離挑戰賽",
-    enTitle: "East Rift Valley Mid-Distance",
+    enTitle: "East Longitudinal Valley Mid-Distance",
     tagline: "「沒有補給帳篷、沒有封路交管，只有你、滑板，還有無邊際的金色縱谷。」",
     enTagline: "\"No aid tents, no road closures — just you, your board, and the endless golden valley.\"",
     date: "COMING_SOON",
