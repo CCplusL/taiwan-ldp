@@ -24,7 +24,7 @@ import { useLanguage } from "../context/LanguageContext";
 // key 必須對應 tourData.js 裡 SEASON_STANDINGS[year].events 的 key
 const EVENT_CSV_URLS = {
   "2026": {
-    nzt6hr: "", // ← 把 2026 鳥嘴潭 6HR 的 Google Sheets CSV 連結貼在這裡
+    nzt6hr: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzTdJHqx4n8uFtVqy3aa-bRc8vablz6hUoysjWfxiiSBbGn-h6dC9h6pyULg9V7tALdi7mHahsWmcA/pub?output=csv", // ← 把 2026 鳥嘴潭 6HR 的 Google Sheets CSV 連結貼在這裡
   },
 };
 
