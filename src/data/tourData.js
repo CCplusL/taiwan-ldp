@@ -39,7 +39,7 @@ export const TOUR_STOPS = [
     region: "CENTRAL",
     regionLabel: "中部 • 南投草屯",
     enRegionLabel: "CENTRAL • Caotun, Nantou",
-    status: "OPEN",
+    status: "COMPLETED",
     statusLabel: "開放報名中（限額 30 人）",
     enStatusLabel: "OPEN (30 RIDERS CAP)",
     title: "鳥嘴潭 LDP 6HR 自助耐力挑戰賽",
