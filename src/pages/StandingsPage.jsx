@@ -10,6 +10,8 @@ import {
   Calendar,
   Award,
   RefreshCw,
+  Flag,
+  Layers,
 } from "lucide-react";
 import {
   SEASON_STANDINGS,
@@ -18,13 +20,19 @@ import {
 } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
 
-// ★ 1. 貼上你「另存為 Google 試算表」後「發布到網路 (.csv)」的公開連結
-const NIAOZUITAN_2026_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzTdJHqx4n8uFtVqy3aa-bRc8vablz6hUoysjWfxiiSBbGn-h6dC9h6pyULg9V7tALdi7mHahsWmcA/pub?output=csv";
+// ★ 1. 貼上各站「另存為 Google 試算表」後「發布到網路 (.csv)」的公開連結
+// key 必須對應 tourData.js 裡 SEASON_STANDINGS[year].events 的 key
+const EVENT_CSV_URLS = {
+  "2026": {
+    nzt6hr: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzTdJHqx4n8uFtVqy3aa-bRc8vablz6hUoysjWfxiiSBbGn-h6dC9h6pyULg9V7tALdi7mHahsWmcA/pub?output=csv", // ← 把 2026 鳥嘴潭 6HR 的 Google Sheets CSV 連結貼在這裡
+  },
+};
 
-// ★ 2. 對應 tourData.js 裡鳥嘴潭 6HR 的 event key（請確認是否為 "nzt6hr"）
-const NZT_EVENT_KEY = "nzt6hr";
+// 各站比賽時數（用來自動換算單站均速 KM/H，若未來有指定距離賽可再擴充）
+const EVENT_DURATION_HOURS = {
+  nzt6hr: 6,
+};
 
-// 簡易 CSV 解析器（免額外安裝套件，支援雙引號與逗號）
 function parseCSV(text) {
   const lines = text.trim().split(/\r?\n/);
   if (lines.length < 2) return [];
@@ -42,60 +50,82 @@ function parseCSV(text) {
 export default function StandingsPage() {
   const availableYears = Object.keys(SEASON_STANDINGS).sort((a, b) => Number(b) - Number(a));
   const [selectedYear, setSelectedYear] = useState(availableYears[0] || "2026");
+
+  // 視圖模式：'event'（單站賽事成績） | 'season'（年度總排行榜）
+  const [viewMode, setViewMode] = useState("event");
+
+  const seasonData = SEASON_STANDINGS[selectedYear];
+  const [selectedEventKey, setSelectedEventKey] = useState(
+    seasonData?.events?.[0]?.key || "nzt6hr"
+  );
+
   const [selectedDiscipline, setSelectedDiscipline] = useState("ALL");
   const [selectedAge, setSelectedAge] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("distance"); // distance | eventsCount | hours
-  const [sheetRiders, setSheetRiders] = useState([]);
+
+  // 儲存各站從 Google Sheets 抓回來的資料：{ [eventKey]: Rider[] }
+  const [eventSheetsData, setEventSheetsData] = useState({});
   const [isLoadingSheet, setIsLoadingSheet] = useState(false);
 
   const { lang, pick } = useLanguage();
-  const seasonData = SEASON_STANDINGS[selectedYear];
 
-  // 從 Google Sheets 讀取 2026 鳥嘴潭 6HR 成績
+  // 切換年度時，預設選中該年度第一場賽事
   useEffect(() => {
-    if (selectedYear !== "2026" || !NIAOZUITAN_2026_CSV_URL) return;
+    const firstKey = SEASON_STANDINGS[selectedYear]?.events?.[0]?.key || "";
+    setSelectedEventKey(firstKey);
+  }, [selectedYear]);
+
+  // 讀取該年度所有已設定 CSV 連結的分站資料
+  useEffect(() => {
+    const yearUrls = EVENT_CSV_URLS[selectedYear] || {};
+    const entries = Object.entries(yearUrls).filter(([, url]) => Boolean(url));
+    if (entries.length === 0) return;
 
     let isMounted = true;
     setIsLoadingSheet(true);
 
-    fetch(NIAOZUITAN_2026_CSV_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error("Network error");
-        return res.text();
-      })
-      .then((csvText) => {
-        if (!isMounted) return;
-        const rows = parseCSV(csvText);
-        const mapped = rows
-          .filter((r) => r["Last name"] || r["First name"])
-          .map((r) => {
-            const fullName = `${(r["Last name"] || "").trim()}${(r["First name"] || "").trim()}`;
-            const km = parseFloat(r["Distance(Team name 2)"]) || 0;
-            // 統一組別格式對應 IDSA_DIVISIONS（例如 Push-Open -> PUSH-OPEN 或保留原值）
-            const rawDisc = (r["Discipline(Distance)"] || "Push-Open").trim();
-            return {
-              name: fullName,
-              city: (r["Country(Team name)"] || "").trim(),
-              discipline: rawDisc,
-              gender: (r["Gender"] || "").trim(),
-              ageCategory: (r["Age Category"] || "").trim(),
-              totalHours: km > 0 ? 6 : 0,
-              totalTimeText: km > 0 ? "06:00:00" : "-",
-              results: {
-                [NZT_EVENT_KEY]: km,
-              },
-            };
-          });
+    Promise.all(
+      entries.map(async ([evKey, url]) => {
+        const cacheKey = `ldp_${selectedYear}_${evKey}_cache`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("Network error");
+          const csvText = await res.text();
+          const rows = parseCSV(csvText);
 
-        localStorage.setItem("ldp_2026_nzt_cache", JSON.stringify(mapped));
-        setSheetRiders(mapped);
-      })
-      .catch(() => {
-        const cached = localStorage.getItem("ldp_2026_nzt_cache");
-        if (cached && isMounted) {
-          setSheetRiders(JSON.parse(cached));
+          const parsedRiders = rows
+            .filter((r) => r["Last name"] || r["First name"])
+            .map((r) => {
+              const fullName = `${(r["Last name"] || "").trim()}${(r["First name"] || "").trim()}`;
+              const km = parseFloat(r["Distance(Team name 2)"]) || 0;
+              const rawDisc = (r["Discipline(Distance)"] || "Push-Open").trim();
+              return {
+                name: fullName,
+                city: (r["Country(Team name)"] || "").trim(),
+                discipline: rawDisc,
+                gender: (r["Gender"] || "").trim(),
+                ageCategory: (r["Age Category"] || "").trim(),
+                distanceKm: km,
+                placeTime: (r["Place(Time)"] || "").trim(),
+              };
+            });
+
+          localStorage.setItem(cacheKey, JSON.stringify(parsedRiders));
+          return [evKey, parsedRiders];
+        } catch {
+          const cached = localStorage.getItem(cacheKey);
+          return [evKey, cached ? JSON.parse(cached) : []];
         }
+      })
+    )
+      .then((results) => {
+        if (!isMounted) return;
+        const nextData = {};
+        results.forEach(([evKey, list]) => {
+          nextData[evKey] = list;
+        });
+        setEventSheetsData(nextData);
       })
       .finally(() => {
         if (isMounted) setIsLoadingSheet(false);
@@ -106,51 +136,85 @@ export default function StandingsPage() {
     };
   }, [selectedYear]);
 
-  // 合併 tourData.js 靜態資料與 Google Sheets 動態資料（同名選手自動累加各站里程）
+  // 合併靜態與 Google Sheets 的所有選手名單（供年度排行與單站查詢共用）
   const mergedRiders = useMemo(() => {
     const baseRiders = seasonData?.riders || [];
-    if (selectedYear !== "2026" || sheetRiders.length === 0) {
-      return baseRiders;
-    }
-
     const riderMap = new Map();
+
     baseRiders.forEach((r) => {
       riderMap.set(r.name, { ...r, results: { ...(r.results || {}) } });
     });
 
-    sheetRiders.forEach((sr) => {
-      if (riderMap.has(sr.name)) {
-        const existing = riderMap.get(sr.name);
-        riderMap.set(sr.name, {
-          ...existing,
-          city: sr.city || existing.city,
-          ageCategory: sr.ageCategory || existing.ageCategory,
-          results: {
-            ...existing.results,
-            ...sr.results,
-          },
-        });
-      } else {
-        riderMap.set(sr.name, sr);
-      }
+    Object.entries(eventSheetsData).forEach(([evKey, list]) => {
+      const duration = EVENT_DURATION_HOURS[evKey] || 6;
+      list.forEach((sr) => {
+        if (riderMap.has(sr.name)) {
+          const existing = riderMap.get(sr.name);
+          const nextResults = { ...existing.results, [evKey]: sr.distanceKm };
+          const completedCount = Object.values(nextResults).filter((v) => v > 0).length;
+          riderMap.set(sr.name, {
+            ...existing,
+            city: sr.city || existing.city,
+            ageCategory: sr.ageCategory || existing.ageCategory,
+            totalHours: completedCount * duration,
+            totalTimeText: `${String(completedCount * duration).padStart(2, "0")}:00:00`,
+            results: nextResults,
+          });
+        } else {
+          riderMap.set(sr.name, {
+            name: sr.name,
+            city: sr.city,
+            discipline: sr.discipline,
+            gender: sr.gender,
+            ageCategory: sr.ageCategory,
+            totalHours: sr.distanceKm > 0 ? duration : 0,
+            totalTimeText: sr.distanceKm > 0 ? `${String(duration).padStart(2, "0")}:00:00` : "-",
+            results: { [evKey]: sr.distanceKm },
+          });
+        }
+      });
     });
 
     return Array.from(riderMap.values());
-  }, [seasonData, selectedYear, sheetRiders]);
+  }, [seasonData, eventSheetsData]);
 
-  // 計算每個推進組別的人數統計
-  const disciplineCounts = useMemo(() => {
-    const counts = { ALL: mergedRiders.length };
-    IDSA_DIVISIONS.disciplines.forEach((d) => {
-      counts[d.code] = mergedRiders.filter(
-        (r) => r.discipline.toLowerCase() === d.code.toLowerCase()
-      ).length;
-    });
-    return counts;
-  }, [mergedRiders]);
+  // 計算「單站賽事」篩選與排序後的名單
+  const eventRiders = useMemo(() => {
+    const duration = EVENT_DURATION_HOURS[selectedEventKey] || 6;
+    const filtered = mergedRiders
+      .filter((r) => {
+        const km = r.results?.[selectedEventKey];
+        return km !== null && km !== undefined && Number(km) > 0;
+      })
+      .map((r) => {
+        const eventKm = Number(r.results[selectedEventKey]);
+        return {
+          ...r,
+          eventKm,
+          avgSpeed: duration > 0 ? eventKm / duration : 0,
+        };
+      })
+      .filter((rider) => {
+        const matchDiscipline =
+          selectedDiscipline === "ALL" ||
+          rider.discipline.toLowerCase() === selectedDiscipline.toLowerCase();
+        const matchAge = selectedAge === "ALL" || rider.ageCategory === selectedAge;
+        const matchSearch =
+          rider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (rider.city && rider.city.toLowerCase().includes(searchQuery.toLowerCase()));
+        return matchDiscipline && matchAge && matchSearch;
+      })
+      .sort((a, b) => b.eventKm - a.eventKm);
 
-  // 計算累積里程、篩選與排序
-  const processedRiders = useMemo(() => {
+    const leaderKm = filtered[0]?.eventKm || 0;
+    return filtered.map((r) => ({
+      ...r,
+      gapKm: r.eventKm - leaderKm,
+    }));
+  }, [mergedRiders, selectedEventKey, selectedDiscipline, selectedAge, searchQuery]);
+
+  // 計算「年度總排行」篩選與排序後的名單
+  const seasonRiders = useMemo(() => {
     return mergedRiders
       .map((rider) => {
         const eventValues = Object.values(rider.results || {});
@@ -185,7 +249,23 @@ export default function StandingsPage() {
       });
   }, [mergedRiders, selectedDiscipline, selectedAge, searchQuery, sortBy]);
 
-  const topThree = processedRiders.slice(0, 3);
+  // 依據目前視圖決定組別人數統計基準
+  const activeBaseList = useMemo(() => {
+    if (viewMode === "event") {
+      return mergedRiders.filter((r) => (Number(r.results?.[selectedEventKey]) || 0) > 0);
+    }
+    return mergedRiders;
+  }, [viewMode, mergedRiders, selectedEventKey]);
+
+  const disciplineCounts = useMemo(() => {
+    const counts = { ALL: activeBaseList.length };
+    IDSA_DIVISIONS.disciplines.forEach((d) => {
+      counts[d.code] = activeBaseList.filter(
+        (r) => r.discipline.toLowerCase() === d.code.toLowerCase()
+      ).length;
+    });
+    return counts;
+  }, [activeBaseList]);
 
   const disciplineOptions = [
     { code: "ALL", label: pick("全部組別", "ALL DIVISIONS") },
@@ -197,6 +277,22 @@ export default function StandingsPage() {
       ),
     })),
   ];
+
+  const currentList = viewMode === "event" ? eventRiders : seasonRiders;
+  const topThree = currentList.slice(0, 3);
+  const currentEventObj = seasonData?.events?.find((e) => e.key === selectedEventKey);
+
+  // 單站總覽統計 KPI
+  const eventStats = useMemo(() => {
+    if (eventRiders.length === 0) return null;
+    const totalAllKm = eventRiders.reduce((acc, r) => acc + r.eventKm, 0);
+    return {
+      finishers: eventRiders.length,
+      topDistance: eventRiders[0].eventKm,
+      avgDistance: totalAllKm / eventRiders.length,
+      collectiveDistance: totalAllKm,
+    };
+  }, [eventRiders]);
 
   return (
     <div className="bg-[#111111] pb-24 text-[#F5F5F0]">
@@ -219,13 +315,15 @@ export default function StandingsPage() {
                   SKATEIDSA SANCTIONED STANDINGS
                 </span>
                 <span className="border border-[#CCFF00]/40 bg-[#CCFF00]/10 px-2 py-0.5 text-[10px] text-[#CCFF00]">
-                  FINAL RESULTS • 2026.12.12 UPDATED
+                  OFFICIAL FINAL RESULTS
                 </span>
               </div>
               <h1 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-5xl uppercase">
                 {selectedYear}{" "}
                 <span className="bg-[#CCFF00] text-[#111111] px-2 not-italic">
-                  {pick("排行榜", "STANDINGS")}
+                  {viewMode === "event"
+                    ? pick("單站賽事成績", "EVENT RESULTS")
+                    : pick("年度總排行榜", "SEASON STANDINGS")}
                 </span>
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-300 bg-[#111111]/90 p-3.5 border-l-4 border-[#CCFF00]">
@@ -233,16 +331,78 @@ export default function StandingsPage() {
               </p>
             </div>
 
-            {isLoadingSheet && (
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-[#CCFF00]">
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                <span>SYNCING GOOGLE SHEETS...</span>
+            {/* ==================== 視圖切換：單站成績 vs 年度總排行 ==================== */}
+            <div className="flex flex-col items-start lg:items-end gap-3 font-mono">
+              {isLoadingSheet && (
+                <div className="inline-flex items-center gap-2 text-xs text-[#CCFF00]">
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  <span>SYNCING GOOGLE SHEETS...</span>
+                </div>
+              )}
+              <div className="inline-flex border border-zinc-700 bg-[#111111] p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("event")}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-black transition cursor-pointer ${
+                    viewMode === "event"
+                      ? "bg-[#CCFF00] text-[#111111]"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  {pick("單站賽事成績", "EVENT RESULTS")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("season")}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-black transition cursor-pointer ${
+                    viewMode === "season"
+                      ? "bg-[#CCFF00] text-[#111111]"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  {pick("年度總排行榜", "SEASON STANDINGS")}
+                </button>
               </div>
-            )}
+            </div>
           </div>
 
+          {/* ==================== 單站選擇列（僅在單站模式下顯示） ==================== */}
+          {viewMode === "event" && seasonData?.events?.length > 0 && (
+            <div className="mt-8 border-t border-zinc-800/80 pt-6">
+              <div className="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                {pick("選擇分站賽事 // SELECT TOUR STAGE", "SELECT TOUR STAGE")}
+              </div>
+              <div className="flex flex-wrap gap-2.5 font-mono">
+                {seasonData.events.map((ev) => {
+                  const isSelected = selectedEventKey === ev.key;
+                  return (
+                    <button
+                      key={ev.key}
+                      type="button"
+                      onClick={() => setSelectedEventKey(ev.key)}
+                      className={`inline-flex items-center gap-2.5 px-4 py-2.5 text-xs font-black transition cursor-pointer ${
+                        isSelected
+                          ? "border-2 border-[#CCFF00] bg-[#CCFF00]/15 text-[#CCFF00]"
+                          : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:border-zinc-600 hover:text-white"
+                      }`}
+                    >
+                      <span className="bg-zinc-800 px-1.5 py-0.5 text-[10px] text-white">
+                        {ev.code}
+                      </span>
+                      <span className="font-sans text-sm">
+                        {pick(ev.label, ev.enLabel)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* SkateIDSA 推進組別 (Discipline) 頁籤 */}
-          <div className="mt-8 flex flex-wrap gap-2.5 font-mono">
+          <div className="mt-6 flex flex-wrap gap-2.5 font-mono">
             {disciplineOptions.map((item) => {
               const isActive = selectedDiscipline === item.code;
               return (
@@ -250,7 +410,7 @@ export default function StandingsPage() {
                   key={item.code}
                   type="button"
                   onClick={() => setSelectedDiscipline(item.code)}
-                  className={`flex items-center gap-2 px-4 py-2.5 text-xs font-black transition cursor-pointer ${
+                  className={`flex items-center gap-2 px-4 py-2 text-xs font-black transition cursor-pointer ${
                     isActive
                       ? "bg-[#CCFF00] text-[#111111] shadow-[3px_3px_0px_#3F3F46]"
                       : "border border-zinc-800 bg-[#111111] text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00]"
@@ -273,14 +433,53 @@ export default function StandingsPage() {
         </div>
       </section>
 
-      {/* 搜尋、年齡分級、排序與年度控制列 */}
       <section className="mx-auto max-w-6xl px-6 pt-10">
+        {/* ==================== 單站賽事數據總覽 KPI（單站模式專屬） ==================== */}
+        {viewMode === "event" && eventStats && (
+          <div className="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
+            <div className="border border-zinc-800 bg-[#161618] p-4">
+              <div className="text-[10px] text-zinc-500 uppercase">
+                {pick("完賽選手人數", "FINISHERS")}
+              </div>
+              <div className="mt-1 text-2xl font-black text-white">
+                {eventStats.finishers} <span className="text-xs text-zinc-400">RIDERS</span>
+              </div>
+            </div>
+            <div className="border border-zinc-800 bg-[#161618] p-4">
+              <div className="text-[10px] text-zinc-500 uppercase">
+                {pick("全場最高紀錄", "EVENT RECORD")}
+              </div>
+              <div className="mt-1 text-2xl font-black text-[#CCFF00]">
+                {eventStats.topDistance.toFixed(2)} <span className="text-xs">KM</span>
+              </div>
+            </div>
+            <div className="border border-zinc-800 bg-[#161618] p-4">
+              <div className="text-[10px] text-zinc-500 uppercase">
+                {pick("選手平均里程", "AVG DISTANCE")}
+              </div>
+              <div className="mt-1 text-2xl font-black text-white">
+                {eventStats.avgDistance.toFixed(2)} <span className="text-xs text-zinc-400">KM</span>
+              </div>
+            </div>
+            <div className="border border-zinc-800 bg-[#161618] p-4">
+              <div className="text-[10px] text-zinc-500 uppercase">
+                {pick("全體累積總里程", "COLLECTIVE KM")}
+              </div>
+              <div className="mt-1 text-2xl font-black text-white">
+                {eventStats.collectiveDistance.toFixed(2)} <span className="text-xs text-zinc-400">KM</span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ==================== 前三名頒獎台卡片 (Top 3 Podium) ==================== */}
         {topThree.length > 0 && (
           <div className="mb-8 grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
             {topThree.map((rider, idx) => {
               const rank = idx + 1;
               const isFirst = rank === 1;
+              const displayKm =
+                viewMode === "event" ? rider.eventKm : rider.totalDistance;
               return (
                 <div
                   key={rider.name}
@@ -316,10 +515,12 @@ export default function StandingsPage() {
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-black text-[#CCFF00]">
-                        {rider.totalDistance.toFixed(2)}
+                        {displayKm.toFixed(2)}
                       </div>
                       <div className="text-[10px] font-bold text-zinc-400">
-                        TOTAL KM ({rider.eventsCompleted} {pick("站", "STAGES")})
+                        {viewMode === "event"
+                          ? `AVG ${rider.avgSpeed.toFixed(2)} KM/H`
+                          : `TOTAL KM (${rider.eventsCompleted} ${pick("站", "STAGES")})`}
                       </div>
                     </div>
                   </div>
@@ -329,6 +530,7 @@ export default function StandingsPage() {
           </div>
         )}
 
+        {/* 搜尋、年齡分級、排序與年度控制列 */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-zinc-800 bg-[#161618] p-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
             {/* 搜尋選手 */}
@@ -365,43 +567,47 @@ export default function StandingsPage() {
 
           {/* 排序與年度切換 */}
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span className="text-zinc-500 mr-1">{pick("排序", "SORT")}</span>
-            <button
-              type="button"
-              onClick={() => setSortBy("distance")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
-                sortBy === "distance"
-                  ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
-                  : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Trophy className="h-3.5 w-3.5" />
-              {pick("累積里程", "DISTANCE")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy("eventsCount")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
-                sortBy === "eventsCount"
-                  ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
-                  : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Route className="h-3.5 w-3.5" />
-              {pick("完賽場數", "EVENTS")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy("hours")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
-                sortBy === "hours"
-                  ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
-                  : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {pick("總時間", "HOURS")}
-            </button>
+            {viewMode === "season" && (
+              <>
+                <span className="text-zinc-500 mr-1">{pick("排序", "SORT")}</span>
+                <button
+                  type="button"
+                  onClick={() => setSortBy("distance")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
+                    sortBy === "distance"
+                      ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
+                      : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Trophy className="h-3.5 w-3.5" />
+                  {pick("累積里程", "DISTANCE")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortBy("eventsCount")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
+                    sortBy === "eventsCount"
+                      ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
+                      : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Route className="h-3.5 w-3.5" />
+                  {pick("完賽場數", "EVENTS")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortBy("hours")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 font-bold transition cursor-pointer ${
+                    sortBy === "hours"
+                      ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]"
+                      : "border border-zinc-800 bg-[#111111] text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  {pick("總時間", "HOURS")}
+                </button>
+              </>
+            )}
 
             <div className="flex items-center gap-2 pl-2 border-l border-zinc-800">
               <span className="text-zinc-500">{pick("年度", "YEAR")}</span>
@@ -422,23 +628,98 @@ export default function StandingsPage() {
 
         {/* ==================== 排行榜主表格 ==================== */}
         <div className="mt-6 overflow-hidden border border-zinc-800 bg-[#161618]">
-          {processedRiders.length === 0 ? (
+          {currentList.length === 0 ? (
             <div className="py-20 px-6 text-center">
               <Calendar className="mx-auto h-10 w-10 text-[#CCFF00] mb-4" />
               <h3 className="text-xl font-black italic text-white uppercase">
                 {pick(
-                  `${selectedYear} 賽季尚未登錄完賽成績`,
-                  `${selectedYear} SEASON • NO FINISHER RECORDS YET`
+                  `${selectedYear} 尚未登錄符合條件的完賽成績`,
+                  `${selectedYear} • NO MATCHING FINISHER RECORDS`
                 )}
               </h3>
               <p className="mt-2 max-w-lg mx-auto text-sm text-zinc-400 leading-relaxed">
                 {pick(
-                  "2026 / 12 / 12「鳥嘴潭 LDP 6HR 自助耐力挑戰賽」完賽並依 SkateIDSA 規範結算後，選手的組別、年齡層、發光完賽進度圓點與累積里程將正式登錄於此。",
-                  "Official divisions, age categories, glowing completion dots, and cumulative mileage will be logged here following the 2026/12/12 Niaozuitan LDP 6HR Challenge under SkateIDSA rules."
+                  "請確認已於 Google 試算表發布 CSV 連結，或調整上方的組別與年齡篩選條件。",
+                  "Please verify the published Google Sheets CSV URL or adjust your division and age filters above."
                 )}
               </p>
             </div>
+          ) : viewMode === "event" ? (
+            /* ---------- 單站賽事成績表格 ---------- */
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse font-mono">
+                <thead>
+                  <tr className="border-b border-zinc-800 bg-[#1E1E22] text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    <th className="py-4 px-5 w-20">RANK</th>
+                    <th className="py-4 px-5">RIDER</th>
+                    <th className="py-4 px-5">IDSA DIVISION</th>
+                    <th className="py-4 px-5 text-right text-[#CCFF00]">
+                      {currentEventObj ? pick(currentEventObj.label, currentEventObj.enLabel) : "DISTANCE"} (KM)
+                    </th>
+                    <th className="py-4 px-5 text-right">AVG SPEED</th>
+                    <th className="py-4 px-5 text-right">GAP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/80 text-sm">
+                  {eventRiders.map((rider, index) => {
+                    const rank = index + 1;
+                    return (
+                      <tr key={rider.name} className="hover:bg-zinc-800/40 transition">
+                        <td className="py-4 px-5 font-black">
+                          {rank === 1 ? (
+                            <span className="inline-flex items-center gap-1 bg-[#CCFF00] px-2.5 py-0.5 text-xs text-[#111111]">
+                              <Medal className="h-3.5 w-3.5" />
+                              01
+                            </span>
+                          ) : (
+                            <span className="text-zinc-400 pl-1">
+                              {String(rank).padStart(2, "0")}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-4 px-5 font-sans">
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-black text-white text-base">
+                              {rider.name}
+                            </span>
+                            {rider.city && (
+                              <span className="text-xs font-mono text-zinc-500">
+                                {rider.city}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-4 px-5">
+                          <span className="border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-bold text-[#CCFF00]">
+                            {rider.discipline} ({rider.ageCategory})
+                          </span>
+                        </td>
+
+                        <td className="py-4 px-5 text-right font-black text-base text-[#CCFF00]">
+                          {rider.eventKm.toFixed(2)} <span className="text-xs font-bold">KM</span>
+                        </td>
+
+                        <td className="py-4 px-5 text-right text-xs font-bold text-zinc-200">
+                          {rider.avgSpeed.toFixed(2)} km/h
+                        </td>
+
+                        <td className="py-4 px-5 text-right text-xs text-zinc-400">
+                          {rank === 1 ? (
+                            <span className="text-[#CCFF00] font-bold">LEADER</span>
+                          ) : (
+                            <span>{rider.gapKm.toFixed(2)} km</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : (
+            /* ---------- 年度總排行榜表格 ---------- */
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse font-mono">
                 <thead>
@@ -460,7 +741,7 @@ export default function StandingsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/80 text-sm">
-                  {processedRiders.map((rider, index) => {
+                  {seasonRiders.map((rider, index) => {
                     const rank = index + 1;
                     return (
                       <tr key={rider.name} className="hover:bg-zinc-800/40 transition">
