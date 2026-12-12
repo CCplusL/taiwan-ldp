@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router";
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   Route,
   Calendar,
   Award,
+  RefreshCw,
 } from "lucide-react";
 import {
   SEASON_STANDINGS,
@@ -17,6 +18,27 @@ import {
 } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
 
+// ★ 1. 貼上你「另存為 Google 試算表」後「發布到網路 (.csv)」的公開連結
+const NIAOZUITAN_2026_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzTdJHqx4n8uFtVqy3aa-bRc8vablz6hUoysjWfxiiSBbGn-h6dC9h6pyULg9V7tALdi7mHahsWmcA/pub?output=csv";
+
+// ★ 2. 對應 tourData.js 裡鳥嘴潭 6HR 的 event key（請確認是否為 "nzt6hr"）
+const NZT_EVENT_KEY = "nzt6hr";
+
+// 簡易 CSV 解析器（免額外安裝套件，支援雙引號與逗號）
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+  return lines.slice(1).map((line) => {
+    const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
+    const obj = {};
+    headers.forEach((h, i) => {
+      obj[h] = values[i] || "";
+    });
+    return obj;
+  });
+}
+
 export default function StandingsPage() {
   const availableYears = Object.keys(SEASON_STANDINGS).sort((a, b) => Number(b) - Number(a));
   const [selectedYear, setSelectedYear] = useState(availableYears[0] || "2026");
@@ -24,26 +46,118 @@ export default function StandingsPage() {
   const [selectedAge, setSelectedAge] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("distance"); // distance | eventsCount | hours
+  const [sheetRiders, setSheetRiders] = useState([]);
+  const [isLoadingSheet, setIsLoadingSheet] = useState(false);
 
   const { lang, pick } = useLanguage();
   const seasonData = SEASON_STANDINGS[selectedYear];
 
+  // 從 Google Sheets 讀取 2026 鳥嘴潭 6HR 成績
+  useEffect(() => {
+    if (selectedYear !== "2026" || !NIAOZUITAN_2026_CSV_URL) return;
+
+    let isMounted = true;
+    setIsLoadingSheet(true);
+
+    fetch(NIAOZUITAN_2026_CSV_URL)
+      .then((res) => {
+        if (!res.ok) throw new Error("Network error");
+        return res.text();
+      })
+      .then((csvText) => {
+        if (!isMounted) return;
+        const rows = parseCSV(csvText);
+        const mapped = rows
+          .filter((r) => r["Last name"] || r["First name"])
+          .map((r) => {
+            const fullName = `${(r["Last name"] || "").trim()}${(r["First name"] || "").trim()}`;
+            const km = parseFloat(r["Distance(Team name 2)"]) || 0;
+            // 統一組別格式對應 IDSA_DIVISIONS（例如 Push-Open -> PUSH-OPEN 或保留原值）
+            const rawDisc = (r["Discipline(Distance)"] || "Push-Open").trim();
+            return {
+              name: fullName,
+              city: (r["Country(Team name)"] || "").trim(),
+              discipline: rawDisc,
+              gender: (r["Gender"] || "").trim(),
+              ageCategory: (r["Age Category"] || "").trim(),
+              totalHours: km > 0 ? 6 : 0,
+              totalTimeText: km > 0 ? "06:00:00" : "-",
+              results: {
+                [NZT_EVENT_KEY]: km,
+              },
+            };
+          });
+
+        localStorage.setItem("ldp_2026_nzt_cache", JSON.stringify(mapped));
+        setSheetRiders(mapped);
+      })
+      .catch(() => {
+        const cached = localStorage.getItem("ldp_2026_nzt_cache");
+        if (cached && isMounted) {
+          setSheetRiders(JSON.parse(cached));
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingSheet(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedYear]);
+
+  // 合併 tourData.js 靜態資料與 Google Sheets 動態資料（同名選手自動累加各站里程）
+  const mergedRiders = useMemo(() => {
+    const baseRiders = seasonData?.riders || [];
+    if (selectedYear !== "2026" || sheetRiders.length === 0) {
+      return baseRiders;
+    }
+
+    const riderMap = new Map();
+    baseRiders.forEach((r) => {
+      riderMap.set(r.name, { ...r, results: { ...(r.results || {}) } });
+    });
+
+    sheetRiders.forEach((sr) => {
+      if (riderMap.has(sr.name)) {
+        const existing = riderMap.get(sr.name);
+        riderMap.set(sr.name, {
+          ...existing,
+          city: sr.city || existing.city,
+          ageCategory: sr.ageCategory || existing.ageCategory,
+          results: {
+            ...existing.results,
+            ...sr.results,
+          },
+        });
+      } else {
+        riderMap.set(sr.name, sr);
+      }
+    });
+
+    return Array.from(riderMap.values());
+  }, [seasonData, selectedYear, sheetRiders]);
+
   // 計算每個推進組別的人數統計
   const disciplineCounts = useMemo(() => {
-    const counts = { ALL: seasonData.riders.length };
+    const counts = { ALL: mergedRiders.length };
     IDSA_DIVISIONS.disciplines.forEach((d) => {
-      counts[d.code] = seasonData.riders.filter((r) => r.discipline === d.code).length;
+      counts[d.code] = mergedRiders.filter(
+        (r) => r.discipline.toLowerCase() === d.code.toLowerCase()
+      ).length;
     });
     return counts;
-  }, [seasonData]);
+  }, [mergedRiders]);
 
   // 計算累積里程、篩選與排序
   const processedRiders = useMemo(() => {
-    return seasonData.riders
+    return mergedRiders
       .map((rider) => {
         const eventValues = Object.values(rider.results || {});
         const totalDistance = eventValues.reduce((sum, km) => sum + (Number(km) || 0), 0);
-        const eventsCompleted = eventValues.filter((km) => km !== null && km !== undefined && km > 0).length;
+        const eventsCompleted = eventValues.filter(
+          (km) => km !== null && km !== undefined && km > 0
+        ).length;
         return {
           ...rider,
           totalDistance,
@@ -51,7 +165,9 @@ export default function StandingsPage() {
         };
       })
       .filter((rider) => {
-        const matchDiscipline = selectedDiscipline === "ALL" || rider.discipline === selectedDiscipline;
+        const matchDiscipline =
+          selectedDiscipline === "ALL" ||
+          rider.discipline.toLowerCase() === selectedDiscipline.toLowerCase();
         const matchAge = selectedAge === "ALL" || rider.ageCategory === selectedAge;
         const matchSearch =
           rider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -67,7 +183,9 @@ export default function StandingsPage() {
         }
         return b.totalDistance - a.totalDistance;
       });
-  }, [seasonData, selectedDiscipline, selectedAge, searchQuery, sortBy]);
+  }, [mergedRiders, selectedDiscipline, selectedAge, searchQuery, sortBy]);
+
+  const topThree = processedRiders.slice(0, 3);
 
   const disciplineOptions = [
     { code: "ALL", label: pick("全部組別", "ALL DIVISIONS") },
@@ -95,9 +213,14 @@ export default function StandingsPage() {
 
           <div className="mt-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
-              <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
-                <Trophy className="h-4 w-4" />
-                <span>SKATEIDSA SANCTIONED STANDINGS</span>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-black uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 text-[#CCFF00]">
+                  <Trophy className="h-4 w-4" />
+                  SKATEIDSA SANCTIONED STANDINGS
+                </span>
+                <span className="border border-[#CCFF00]/40 bg-[#CCFF00]/10 px-2 py-0.5 text-[10px] text-[#CCFF00]">
+                  FINAL RESULTS • 2026.12.12 UPDATED
+                </span>
               </div>
               <h1 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-5xl uppercase">
                 {selectedYear}{" "}
@@ -109,6 +232,13 @@ export default function StandingsPage() {
                 {pick(seasonData.subtitle, seasonData.enSubtitle)}
               </p>
             </div>
+
+            {isLoadingSheet && (
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-[#CCFF00]">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <span>SYNCING GOOGLE SHEETS...</span>
+              </div>
+            )}
           </div>
 
           {/* SkateIDSA 推進組別 (Discipline) 頁籤 */}
@@ -145,6 +275,60 @@ export default function StandingsPage() {
 
       {/* 搜尋、年齡分級、排序與年度控制列 */}
       <section className="mx-auto max-w-6xl px-6 pt-10">
+        {/* ==================== 前三名頒獎台卡片 (Top 3 Podium) ==================== */}
+        {topThree.length > 0 && (
+          <div className="mb-8 grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
+            {topThree.map((rider, idx) => {
+              const rank = idx + 1;
+              const isFirst = rank === 1;
+              return (
+                <div
+                  key={rider.name}
+                  className={`relative border p-5 transition ${
+                    isFirst
+                      ? "border-[#CCFF00] bg-[#161618] shadow-[4px_4px_0px_#CCFF00]"
+                      : "border-zinc-800 bg-[#161618]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`px-2.5 py-0.5 text-xs font-black ${
+                        isFirst
+                          ? "bg-[#CCFF00] text-[#111111]"
+                          : "bg-zinc-800 text-zinc-300"
+                      }`}
+                    >
+                      RANK 0{rank}
+                    </span>
+                    <span className="text-xs text-zinc-400">
+                      {rider.discipline} • {rider.ageCategory}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-baseline justify-between">
+                    <div>
+                      <div className="font-sans text-xl font-black text-white">
+                        {rider.name}
+                      </div>
+                      <div className="mt-0.5 text-xs text-zinc-500">
+                        {rider.city || "Taiwan"}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-black text-[#CCFF00]">
+                        {rider.totalDistance.toFixed(2)}
+                      </div>
+                      <div className="text-[10px] font-bold text-zinc-400">
+                        TOTAL KM ({rider.eventsCompleted} {pick("站", "STAGES")})
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-zinc-800 bg-[#161618] p-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
             {/* 搜尋選手 */}
@@ -253,26 +437,6 @@ export default function StandingsPage() {
                   "Official divisions, age categories, glowing completion dots, and cumulative mileage will be logged here following the 2026/12/12 Niaozuitan LDP 6HR Challenge under SkateIDSA rules."
                 )}
               </p>
-              <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 font-mono">
-                <Link
-                  to="/races/nzt-6hr-2026"
-                  className="w-full sm:w-auto inline-flex items-center justify-center bg-[#CCFF00] px-6 py-3.5 text-xs font-black uppercase text-[#111111] hover:bg-white transition"
-                >
-                  {pick(
-                    "前往 2026 鳥嘴潭 6HR 報名卡位 →",
-                    "REGISTER FOR 2026 NIAOZUITAN 6HR →"
-                  )}
-                </Link>
-                <Link
-                  to="/live"
-                  className="w-full sm:w-auto inline-flex items-center justify-center border border-zinc-700 bg-[#111111] px-6 py-3.5 text-xs font-bold uppercase text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00] transition"
-                >
-                  {pick(
-                    "查看比賽當日即時成績看板",
-                    "VIEW RACE DAY LIVE LEADERBOARD"
-                  )}
-                </Link>
-              </div>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -351,9 +515,9 @@ export default function StandingsPage() {
                               key={ev.key}
                               className="py-4 px-5 text-right border-l border-zinc-800/60 text-xs"
                             >
-                              {km !== null && km !== undefined ? (
+                              {km !== null && km !== undefined && km > 0 ? (
                                 <span className="font-bold text-zinc-200">
-                                  {km.toFixed(1)}
+                                  {Number(km).toFixed(2)}
                                 </span>
                               ) : (
                                 <span className="text-zinc-600">—</span>
