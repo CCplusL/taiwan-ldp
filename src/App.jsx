@@ -45,6 +45,18 @@ function AppShell() {
   // 目前焦點賽事
   const focusRace = activeRaces[0] || null;
 
+  // 確保字串外側帶有 [ ... ] 括號的輔助函式
+  const wrapBrackets = (text) => {
+    if (!text) return "";
+    const trimmed = text.trim();
+    return trimmed.startsWith("[") && trimmed.endsWith("]")
+      ? trimmed
+      : `[ ${trimmed} ]`;
+  };
+
+  // 欄位 01 首頁總覽
+  const navOverviewShortLabel = wrapBrackets(ui.navOverviewShort || ui.navOverview);
+
   // 欄位 02 動態標籤與路徑
   const navRaceLabel = focusRace
     ? focusRace.id === "nzt-6hr-2026"
@@ -54,9 +66,9 @@ function AppShell() {
 
   const navRaceShortLabel = focusRace
     ? focusRace.id === "nzt-6hr-2026"
-      ? ui.navRaceShort
-      : pick(focusRace.title, focusRace.enTitle)
-    : pick("2027 試辦賽季", "2027 PILOT");
+      ? wrapBrackets(ui.navRaceShort || ui.navRace)
+      : `[ 02. ${pick(focusRace.title, focusRace.enTitle)} ]`
+    : pick("[ 02. 2027 試辦賽季 ]", "[ 02. 2027 PILOT ]");
 
   const navRaceHref = focusRace ? `/races/${focusRace.id}` : "/#tour";
 
@@ -68,19 +80,24 @@ function AppShell() {
 
   const navLiveShortLabel =
     focusRace || hasLiveRace
-      ? ui.navLive
-      : pick("賽事戰報", "RACE LOG");
+      ? wrapBrackets(ui.navLiveShort || ui.navLive)
+      : pick("[ 03. 賽事戰報 ]", "[ 03. RACE LOG ]");
 
   // 欄位 04 通用年度排行榜
   const navStandingsLabel = pick("[ 04. 年度排行榜 ]", "[ 04. STANDINGS ]");
   const navStandingsShortLabel = pick("[ 04. 年度排行榜 ]", "[ 04. STANDINGS ]");
 
+  // 欄位 05 賽事相簿
+  const navGalleryShortLabel = wrapBrackets(
+    ui.navGalleryShort || ui.navGallery || pick("05. 賽事相簿", "05. GALLERY")
+  );
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#111111] text-[#F5F5F0] font-sans antialiased selection:bg-[#CCFF00] selection:text-[#111111]">
+    <div className="min-h-screen flex flex-col bg-[#111111] text-[#F5F5F0] font-sans antialiased selection:bg-[#CCFF00] selection:text-[#111111] overflow-x-hidden">
       {/* 頂部街頭塗鴉風標語條 */}
-      <div className="bg-[#CCFF00] text-[#111111] px-4 py-1.5 text-[11px] font-mono font-black tracking-widest uppercase flex justify-between items-center border-b-2 border-[#111111]">
-        <span>/// PUSH HARD. PUMP FOREVER. — TAIWAN LDP</span>
-        <span className="hidden sm:inline">
+      <div className="bg-[#CCFF00] text-[#111111] px-3 sm:px-4 py-1.5 text-[10px] sm:text-[11px] font-mono font-black tracking-widest uppercase flex justify-between items-center border-b-2 border-[#111111]">
+        <span className="truncate">/// PUSH HARD. PUMP FOREVER. — TAIWAN LDP</span>
+        <span className="hidden sm:inline shrink-0">
           {focusRace
             ? `${focusRace.metrics?.seasonYear || "2026"} SEASON // ${focusRace.enTitle}`
             : "2027 PILOT SERIES // COMING SOON"}
@@ -89,13 +106,14 @@ function AppShell() {
 
       {/* 全站共用街頭導覽列 */}
       <header className="sticky top-0 z-40 border-b border-zinc-800 bg-[#111111]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4 gap-2">
-          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center bg-[#CCFF00] text-xs sm:text-sm font-black italic tracking-tighter text-[#111111] -rotate-3 group-hover:rotate-0 transition-transform">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-3.5 sm:px-6 py-3 sm:py-4 gap-2">
+          {/* 左側品牌 Logo */}
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
+            <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center bg-[#CCFF00] text-xs sm:text-sm font-black italic tracking-tighter text-[#111111] -rotate-3 group-hover:rotate-0 transition-transform">
               LDP
             </div>
             <div>
-              <div className="text-sm sm:text-base font-black italic tracking-tight text-white uppercase">
+              <div className="text-xs sm:text-base font-black italic tracking-tight text-white uppercase">
                 {ORG_CONFIG.brandShort}
               </div>
               <div className="hidden sm:block text-[10px] font-mono tracking-widest text-zinc-400 uppercase">
@@ -104,6 +122,7 @@ function AppShell() {
             </div>
           </Link>
 
+          {/* 桌面版中央導覽連結 */}
           <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[11px] xl:text-xs font-mono font-bold tracking-wider uppercase text-zinc-300 whitespace-nowrap">
             <Link to="/" className="hover:text-[#CCFF00] transition">
               {ui.navOverview}
@@ -139,15 +158,15 @@ function AppShell() {
           </nav>
 
           {/* 右側控制區：中英切換鈕 + 動態行動按鈕 */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={toggleLang}
               aria-label="Switch Language"
-              className="inline-flex items-center gap-1.5 border border-zinc-700 bg-[#18181B] px-2.5 py-2 text-[11px] font-mono font-black uppercase text-zinc-200 hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 border border-zinc-700 bg-[#18181B] px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-[11px] font-mono font-black uppercase text-zinc-200 hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
             >
-              <Globe className="h-3.5 w-3.5 text-[#CCFF00]" />
-              <span className={lang === "zh" ? "text-[#CCFF00]" : "text-zinc-500"}>繁中</span>
+              <Globe className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#CCFF00]" />
+              <span className={lang === "zh" ? "text-[#CCFF00]" : "text-zinc-500"}>繁</span>
               <span className="text-zinc-600">/</span>
               <span className={lang === "en" ? "text-[#CCFF00]" : "text-zinc-500"}>EN</span>
             </button>
@@ -157,52 +176,58 @@ function AppShell() {
                 href={openForEntryRaces[0].registrationUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46]"
+                className="bg-[#CCFF00] px-2.5 sm:px-5 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[2px_2px_0px_#3F3F46] sm:shadow-[3px_3px_0px_#3F3F46] whitespace-nowrap"
               >
-                {ui.entryBtn}
+                <span className="sm:hidden">{pick("立即報名 →", "ENTRY →")}</span>
+                <span className="hidden sm:inline">{ui.entryBtn}</span>
               </a>
             ) : openForEntryRaces.length > 1 ? (
               <button
                 onClick={() => setIsEntryModalOpen(true)}
-                className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46] cursor-pointer"
+                className="bg-[#CCFF00] px-2.5 sm:px-5 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[2px_2px_0px_#3F3F46] sm:shadow-[3px_3px_0px_#3F3F46] cursor-pointer whitespace-nowrap"
               >
                 {ui.selectEventBtn} ({openForEntryRaces.length})
               </button>
             ) : hasLiveRace ? (
               <Link
                 to="/live"
-                className="bg-[#FF3B30] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-white hover:bg-white hover:text-[#111111] transition shadow-[3px_3px_0px_#3F3F46]"
+                className="bg-[#FF3B30] px-2.5 sm:px-5 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-mono font-black uppercase tracking-wider text-white hover:bg-white hover:text-[#111111] transition shadow-[2px_2px_0px_#3F3F46] sm:shadow-[3px_3px_0px_#3F3F46] whitespace-nowrap"
               >
-                {pick("LIVE / 即時成績 →", "LIVE BOARD →")}
+                <span className="sm:hidden">LIVE →</span>
+                <span className="hidden sm:inline">{pick("LIVE / 即時成績 →", "LIVE BOARD →")}</span>
               </Link>
             ) : (
               <Link
                 to="/standings"
-                className="bg-[#CCFF00] px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[3px_3px_0px_#3F3F46]"
+                className="bg-[#CCFF00] px-2.5 sm:px-5 py-1.5 sm:py-2.5 text-[10px] sm:text-xs font-mono font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[2px_2px_0px_#3F3F46] sm:shadow-[3px_3px_0px_#3F3F46] whitespace-nowrap"
               >
-                {pick("RESULTS / 完賽成績 →", "RESULTS →")}
+                <span className="sm:hidden">{pick("完賽成績 →", "RESULTS →")}</span>
+                <span className="hidden sm:inline">{pick("RESULTS / 完賽成績 →", "RESULTS →")}</span>
               </Link>
             )}
           </div>
         </div>
 
-        {/* 手機／平板版專屬分頁導覽列 */}
-        <div className="no-scrollbar flex items-center gap-4 overflow-x-auto border-t border-zinc-800 bg-[#111111] px-5 py-2.5 font-mono text-xs font-bold lg:hidden whitespace-nowrap">
-          <Link to="/" className="text-zinc-300 hover:text-[#CCFF00]">
-            {ui.navOverviewShort}
+        {/* 手機／平板版專屬分頁導覽列（完整保留外側 [ ... ] 方括號） */}
+        <div className="no-scrollbar flex items-center gap-3.5 overflow-x-auto border-t border-zinc-800 bg-[#111111] px-4 py-2.5 font-mono text-[11px] font-bold lg:hidden whitespace-nowrap">
+          <Link to="/" className="text-zinc-300 hover:text-[#CCFF00] shrink-0">
+            {navOverviewShortLabel}
           </Link>
 
           {focusRace ? (
-            <Link to={navRaceHref} className="text-[#CCFF00]">
+            <Link to={navRaceHref} className="text-[#CCFF00] shrink-0">
               {navRaceShortLabel}
             </Link>
           ) : (
-            <a href={navRaceHref} className="text-[#CCFF00]">
+            <a href={navRaceHref} className="text-[#CCFF00] shrink-0">
               {navRaceShortLabel}
             </a>
           )}
 
-          <Link to="/live" className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-[#CCFF00]">
+          <Link
+            to="/live"
+            className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-[#CCFF00] shrink-0"
+          >
             {hasLiveRace && (
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF3B30] animate-ping" />
             )}
@@ -212,12 +237,12 @@ function AppShell() {
             {navLiveShortLabel}
           </Link>
 
-          <Link to="/standings" className="text-zinc-300 hover:text-[#CCFF00]">
+          <Link to="/standings" className="text-zinc-300 hover:text-[#CCFF00] shrink-0">
             {navStandingsShortLabel}
           </Link>
 
-          <Link to="/gallery" className="text-zinc-300 hover:text-[#CCFF00]">
-            {ui.navGalleryShort}
+          <Link to="/gallery" className="text-zinc-300 hover:text-[#CCFF00] shrink-0">
+            {navGalleryShortLabel}
           </Link>
         </div>
       </header>
@@ -285,13 +310,13 @@ function AppShell() {
       </main>
 
       {/* 全站共用街頭頁尾 */}
-      <footer className="border-t border-zinc-800 bg-[#0A0A0A] py-10 text-xs font-mono text-zinc-500">
-        <div className="mx-auto max-w-6xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="border-t border-zinc-800 bg-[#0A0A0A] py-8 sm:py-10 text-xs font-mono text-zinc-500">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div className="font-bold text-zinc-300">
             © 2026 {ORG_CONFIG.brandEn} // BUILT FOR THE STREETS & ASPHALT
           </div>
 
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5">
             {ORG_CONFIG.social?.facebookGroup && (
               <a
                 href={ORG_CONFIG.social.facebookGroup}

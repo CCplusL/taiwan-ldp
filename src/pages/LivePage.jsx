@@ -22,7 +22,7 @@ import { useLanguage } from "../context/LanguageContext";
 
 export default function LivePage() {
   const activeRace = TOUR_STOPS[0];
-  const { lang, pick } = useLanguage();
+  const { pick } = useLanguage();
 
   const [leaderboard, setLeaderboard] = useState(FALLBACK_LEADERBOARD);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -119,16 +119,19 @@ export default function LivePage() {
       }`}
     >
       {/* 頂部戰情室標題與控制列 */}
-      <section className="border-b border-zinc-800 bg-[#161618] pt-8 pb-10 bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:16px_16px]">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="border-b border-zinc-800 bg-[#161618] pt-6 sm:pt-8 pb-8 sm:pb-10 bg-[radial-gradient(#27272A_1px,transparent_1px)] [background-size:16px_16px]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex items-center justify-between gap-2">
             {!isTheaterMode ? (
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase text-zinc-400 hover:text-[#CCFF00] transition"
+                className="inline-flex items-center gap-1.5 sm:gap-2 font-mono text-[11px] sm:text-xs font-bold uppercase text-zinc-400 hover:text-[#CCFF00] transition"
               >
-                <ArrowLeft className="h-4 w-4" />
-                <span>{pick("BACK TO HOME / 返回聯盟首頁", "BACK TO HOME")}</span>
+                <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span className="sm:hidden">{pick("返回首頁", "HOME")}</span>
+                <span className="hidden sm:inline">
+                  {pick("BACK TO HOME / 返回聯盟首頁", "BACK TO HOME")}
+                </span>
               </Link>
             ) : (
               <span className="font-mono text-xs font-black text-[#CCFF00]">
@@ -136,11 +139,12 @@ export default function LivePage() {
               </span>
             )}
 
-            <div className="flex items-center gap-2.5 font-mono">
+            <div className="flex items-center gap-2 font-mono shrink-0">
+              {/* 現場投影模式僅在平板/電腦顯示，手機保留空間給同步鈕 */}
               <button
                 type="button"
                 onClick={() => setIsTheaterMode((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 border border-zinc-700 bg-[#111111] px-3 py-2 text-xs font-bold text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 border border-zinc-700 bg-[#111111] px-3 py-2 text-xs font-bold text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
               >
                 {isTheaterMode ? (
                   <>
@@ -159,28 +163,30 @@ export default function LivePage() {
                 type="button"
                 onClick={fetchLiveBoard}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 bg-[#CCFF00] px-4 py-2 text-xs font-black uppercase text-[#111111] hover:bg-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#CCFF00] px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-black uppercase text-[#111111] hover:bg-white transition cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+                  className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${
+                    isRefreshing ? "animate-spin" : ""
+                  }`}
                 />
                 <span>
-                  {pick("立即更新", "SYNC NOW")} ({countdown}s)
+                  {pick("更新", "SYNC")} ({countdown}s)
                 </span>
               </button>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="mt-5 sm:mt-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
-                <span className="h-2.5 w-2.5 bg-[#FF3B30] animate-ping" />
+              <div className="flex items-center gap-2 font-mono text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#CCFF00]">
+                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-[#FF3B30] animate-ping" />
                 <span>NFC LIVE TELEMETRY WAR ROOM</span>
               </div>
-              <h1 className="mt-2 text-3xl font-black italic tracking-tight text-white sm:text-5xl uppercase">
+              <h1 className="mt-1.5 sm:mt-2 text-2xl sm:text-5xl font-black italic tracking-tight text-white uppercase">
                 {pick("賽事即時成績戰情室", "LIVE TELEMETRY BOARD")}
               </h1>
-              <p className="mt-2 font-mono text-xs sm:text-sm text-zinc-400">
+              <p className="mt-1.5 sm:mt-2 font-mono text-xs sm:text-sm text-zinc-400">
                 {pick(activeRace.title, activeRace.enTitle)} • {lastUpdated}
               </p>
             </div>
@@ -190,7 +196,7 @@ export default function LivePage() {
                 href={activeRace.resultSubmitUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 border border-[#CCFF00] bg-[#111111] px-4 py-2.5 font-mono text-xs font-black uppercase text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition self-start lg:self-auto"
+                className="inline-flex items-center justify-center gap-2 border border-[#CCFF00] bg-[#111111] px-4 py-2 sm:py-2.5 font-mono text-xs font-black uppercase text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition w-full sm:w-auto"
               >
                 <span>
                   {pick("賽後 GPS 成績回傳表單", "POST-RACE GPS UPLOAD")}
@@ -201,13 +207,15 @@ export default function LivePage() {
           </div>
 
           {/* 4 大即時戰況數據卡 */}
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 font-mono">
-            <div className="border border-zinc-800 bg-[#111111] p-4 sm:p-5">
+          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4 font-mono">
+            <div className="border border-zinc-800 bg-[#111111] p-3.5 sm:p-5">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-zinc-400">
-                <Trophy className="h-3.5 w-3.5 text-[#CCFF00]" />
-                <span>{pick("CURRENT LEADER / 目前領先", "CURRENT LEADER")}</span>
+                <Trophy className="h-3.5 w-3.5 text-[#CCFF00] shrink-0" />
+                <span className="truncate">
+                  {pick("目前領先 / LEADER", "CURRENT LEADER")}
+                </span>
               </div>
-              <div className="mt-1.5 text-xl sm:text-2xl font-black text-[#CCFF00]">
+              <div className="mt-1.5 text-lg sm:text-2xl font-black text-[#CCFF00]">
                 {stats.leaderKm} <span className="text-xs">KM</span>
               </div>
               <div className="mt-0.5 truncate font-sans text-xs font-bold text-zinc-300">
@@ -215,12 +223,14 @@ export default function LivePage() {
               </div>
             </div>
 
-            <div className="border border-zinc-800 bg-[#111111] p-4 sm:p-5">
+            <div className="border border-zinc-800 bg-[#111111] p-3.5 sm:p-5">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-zinc-400">
-                <Activity className="h-3.5 w-3.5 text-[#CCFF00]" />
-                <span>{pick("PACK TOTAL / 全場累積里程", "PACK TOTAL KM")}</span>
+                <Activity className="h-3.5 w-3.5 text-[#CCFF00] shrink-0" />
+                <span className="truncate">
+                  {pick("全場累積 / TOTAL", "PACK TOTAL KM")}
+                </span>
               </div>
-              <div className="mt-1.5 text-xl sm:text-2xl font-black text-white">
+              <div className="mt-1.5 text-lg sm:text-2xl font-black text-white">
                 {stats.totalKm} <span className="text-xs text-[#CCFF00]">KM</span>
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
@@ -228,12 +238,14 @@ export default function LivePage() {
               </div>
             </div>
 
-            <div className="border border-zinc-800 bg-[#111111] p-4 sm:p-5">
+            <div className="border border-zinc-800 bg-[#111111] p-3.5 sm:p-5">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-zinc-400">
-                <Users className="h-3.5 w-3.5 text-[#CCFF00]" />
-                <span>{pick("ON TRACK / 場上選手", "ACTIVE RIDERS")}</span>
+                <Users className="h-3.5 w-3.5 text-[#CCFF00] shrink-0" />
+                <span className="truncate">
+                  {pick("場上選手 / RIDERS", "ACTIVE RIDERS")}
+                </span>
               </div>
-              <div className="mt-1.5 text-xl sm:text-2xl font-black text-white">
+              <div className="mt-1.5 text-lg sm:text-2xl font-black text-white">
                 {stats.activeCount}{" "}
                 <span className="text-xs font-bold text-zinc-500">
                   / {stats.totalRiders}
@@ -244,12 +256,14 @@ export default function LivePage() {
               </div>
             </div>
 
-            <div className="border border-zinc-800 bg-[#111111] p-4 sm:p-5">
+            <div className="border border-zinc-800 bg-[#111111] p-3.5 sm:p-5">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-zinc-400">
-                <Radio className="h-3.5 w-3.5 text-[#CCFF00]" />
-                <span>{pick("AUTO SYNC / 自動輪詢", "AUTO REFRESH")}</span>
+                <Radio className="h-3.5 w-3.5 text-[#CCFF00] shrink-0" />
+                <span className="truncate">
+                  {pick("自動輪詢 / SYNC", "AUTO REFRESH")}
+                </span>
               </div>
-              <div className="mt-1.5 text-xl sm:text-2xl font-black text-[#CCFF00]">
+              <div className="mt-1.5 text-lg sm:text-2xl font-black text-[#CCFF00]">
                 {countdown}s
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
@@ -261,10 +275,10 @@ export default function LivePage() {
       </section>
 
       {/* 篩選與即時成績主表 */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-6 pt-8">
-        {/* 組別頁籤 + 搜尋框 */}
-        <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-zinc-800 bg-[#161618] p-4">
-          <div className="flex flex-wrap gap-2 font-mono">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 sm:pt-8">
+        {/* 組別單排橫向滑動頁籤 + 緊湊搜尋框 */}
+        <div className="mb-5 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 border border-zinc-800 bg-[#161618] p-3 sm:p-4">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0 md:flex-wrap font-mono whitespace-nowrap">
             {disciplineTabs.map((tab) => {
               const active = selectedDiscipline === tab.code;
               return (
@@ -272,7 +286,7 @@ export default function LivePage() {
                   key={tab.code}
                   type="button"
                   onClick={() => setSelectedDiscipline(tab.code)}
-                  className={`px-3.5 py-2 text-xs font-black uppercase transition cursor-pointer ${
+                  className={`shrink-0 px-3 sm:px-3.5 py-2 text-xs font-black uppercase transition cursor-pointer ${
                     active
                       ? "bg-[#CCFF00] text-[#111111]"
                       : "border border-zinc-700 bg-[#111111] text-zinc-300 hover:border-[#CCFF00]"
@@ -285,7 +299,7 @@ export default function LivePage() {
           </div>
 
           <div className="relative w-full md:w-72 font-mono">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3 sm:left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               value={searchQuery}
@@ -294,121 +308,140 @@ export default function LivePage() {
                 "搜尋號碼布 (BIB-01) 或姓名...",
                 "Search BIB or rider name..."
               )}
-              className="w-full border border-zinc-700 bg-[#111111] py-2 pl-10 pr-4 text-xs text-white placeholder-zinc-500 focus:border-[#CCFF00] focus:outline-none"
+              className="w-full border border-zinc-700 bg-[#111111] py-2 pl-9 sm:pl-10 pr-4 text-xs text-white placeholder-zinc-500 focus:border-[#CCFF00] focus:outline-none"
             />
           </div>
         </div>
 
-        {/* 手機版專屬卡片清單（不需左右滑動表格） */}
-        <div className="space-y-3 md:hidden">
-          {filteredBoard.map((row) => (
-            <div
-              key={row.bib}
-              className="border border-zinc-800 bg-[#161618] p-4 flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center font-mono text-xs font-black ${
-                    row.rank === 1
-                      ? "bg-[#CCFF00] text-[#111111]"
-                      : "border border-zinc-700 bg-[#111111] text-zinc-300"
-                  }`}
-                >
-                  {String(row.rank).padStart(2, "0")}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-[#CCFF00]">
-                      {row.bib}
-                    </span>
-                    <span className="truncate font-black text-white text-base">
-                      {row.name}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-zinc-400">
-                    {row.event} • {row.lastLap}
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-right shrink-0 font-mono">
-                <div className="text-lg font-black text-[#CCFF00]">
-                  {Number(row.distance).toFixed(2)}{" "}
-                  <span className="text-[10px]">KM</span>
-                </div>
-                <div className="text-[11px] font-bold text-zinc-300">
-                  {row.laps} {pick("圈", "LAPS")} • {row.status}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* 電腦版完整戰情室表格 */}
-        <div className="hidden md:block overflow-hidden border border-zinc-800 bg-[#161618]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse font-mono">
-              <thead>
-                <tr className="border-b border-zinc-800 bg-[#1E1E22] text-xs font-bold uppercase tracking-wider text-zinc-400">
-                  <th className="py-4 px-6">RANK</th>
-                  <th className="py-4 px-6">BIB</th>
-                  <th className="py-4 px-6">RIDER</th>
-                  <th className="py-4 px-6">CATEGORY</th>
-                  <th className="py-4 px-6 text-right">LAPS</th>
-                  <th className="py-4 px-6 text-right">DISTANCE</th>
-                  <th className="py-4 px-6 text-right">LAST CHECK-IN</th>
-                  <th className="py-4 px-6 text-center">STATUS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/80 text-sm">
-                {filteredBoard.map((row) => (
-                  <tr key={row.bib} className="hover:bg-zinc-800/40 transition">
-                    <td className="py-4 px-6 font-black">
-                      {row.rank === 1 ? (
-                        <span className="bg-[#CCFF00] text-[#111111] px-2.5 py-0.5 text-xs">
-                          01
-                        </span>
-                      ) : (
-                        <span className="text-zinc-400">
-                          {String(row.rank).padStart(2, "0")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-4 px-6 text-xs font-bold text-zinc-400">
-                      {row.bib}
-                    </td>
-                    <td className="py-4 px-6 font-sans font-black text-white text-base whitespace-nowrap">
-                      {row.name}
-                    </td>
-                    <td className="py-4 px-6 font-sans text-xs text-zinc-400 whitespace-nowrap">
-                      {row.event}
-                    </td>
-                    <td className="py-4 px-6 text-right font-black text-white">
-                      {row.laps}
-                    </td>
-                    <td className="py-4 px-6 text-right font-black text-[#CCFF00] whitespace-nowrap text-base">
-                      {Number(row.distance).toFixed(2)} KM
-                    </td>
-                    <td className="py-4 px-6 text-right text-zinc-300 whitespace-nowrap">
-                      {row.lastLap}
-                    </td>
-                    <td className="py-4 px-6 text-center font-sans whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 text-xs font-bold ${
-                          row.status === "滑行中" || row.status === "進行中"
-                            ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]/40"
-                            : "bg-zinc-800 text-zinc-400"
+        {/* 篩選無結果提示 */}
+        {filteredBoard.length === 0 ? (
+          <div className="border border-zinc-800 bg-[#161618] py-14 px-6 text-center font-mono text-xs text-zinc-400">
+            {pick(
+              "找不到符合條件的選手紀錄，請切換組別或清除搜尋關鍵字。",
+              "No matching riders found. Try clearing your search or switching divisions."
+            )}
+          </div>
+        ) : (
+          <>
+            {/* 手機版專屬卡片清單（不需左右滑動表格） */}
+            <div className="space-y-2.5 md:hidden">
+              {filteredBoard.map((row) => {
+                const isFirst = Number(row.rank) === 1;
+                return (
+                  <div
+                    key={row.bib}
+                    className={`border p-3.5 flex items-center justify-between gap-3 ${
+                      isFirst
+                        ? "border-[#CCFF00] bg-[#161618] shadow-[3px_3px_0px_#CCFF00]"
+                        : "border-zinc-800 bg-[#161618]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center font-mono text-xs font-black ${
+                          isFirst
+                            ? "bg-[#CCFF00] text-[#111111]"
+                            : "border border-zinc-700 bg-[#111111] text-zinc-300"
                         }`}
                       >
-                        {row.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                        {String(row.rank).padStart(2, "0")}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-[#CCFF00] shrink-0">
+                            {row.bib}
+                          </span>
+                          <span className="truncate font-black text-white text-base">
+                            {row.name}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 truncate font-mono text-[11px] text-zinc-400">
+                          {row.event} • {row.lastLap}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0 font-mono">
+                      <div className="text-lg font-black text-[#CCFF00] leading-tight">
+                        {Number(row.distance).toFixed(2)}{" "}
+                        <span className="text-[10px]">KM</span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-bold text-zinc-300">
+                        {row.laps} {pick("圈", "LAPS")} • {row.status}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 電腦版完整戰情室表格 */}
+            <div className="hidden md:block overflow-hidden border border-zinc-800 bg-[#161618]">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse font-mono">
+                  <thead>
+                    <tr className="border-b border-zinc-800 bg-[#1E1E22] text-xs font-bold uppercase tracking-wider text-zinc-400">
+                      <th className="py-4 px-6">RANK</th>
+                      <th className="py-4 px-6">BIB</th>
+                      <th className="py-4 px-6">RIDER</th>
+                      <th className="py-4 px-6">CATEGORY</th>
+                      <th className="py-4 px-6 text-right">LAPS</th>
+                      <th className="py-4 px-6 text-right">DISTANCE</th>
+                      <th className="py-4 px-6 text-right">LAST CHECK-IN</th>
+                      <th className="py-4 px-6 text-center">STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/80 text-sm">
+                    {filteredBoard.map((row) => (
+                      <tr key={row.bib} className="hover:bg-zinc-800/40 transition">
+                        <td className="py-4 px-6 font-black">
+                          {row.rank === 1 ? (
+                            <span className="bg-[#CCFF00] text-[#111111] px-2.5 py-0.5 text-xs">
+                              01
+                            </span>
+                          ) : (
+                            <span className="text-zinc-400">
+                              {String(row.rank).padStart(2, "0")}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-4 px-6 text-xs font-bold text-zinc-400">
+                          {row.bib}
+                        </td>
+                        <td className="py-4 px-6 font-sans font-black text-white text-base whitespace-nowrap">
+                          {row.name}
+                        </td>
+                        <td className="py-4 px-6 font-sans text-xs text-zinc-400 whitespace-nowrap">
+                          {row.event}
+                        </td>
+                        <td className="py-4 px-6 text-right font-black text-white">
+                          {row.laps}
+                        </td>
+                        <td className="py-4 px-6 text-right font-black text-[#CCFF00] whitespace-nowrap text-base">
+                          {Number(row.distance).toFixed(2)} KM
+                        </td>
+                        <td className="py-4 px-6 text-right text-zinc-300 whitespace-nowrap">
+                          {row.lastLap}
+                        </td>
+                        <td className="py-4 px-6 text-center font-sans whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 text-xs font-bold ${
+                              row.status === "滑行中" || row.status === "進行中"
+                                ? "bg-[#CCFF00]/15 text-[#CCFF00] border border-[#CCFF00]/40"
+                                : "bg-zinc-800 text-zinc-400"
+                            }`}
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );
