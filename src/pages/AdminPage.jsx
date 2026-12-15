@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 // 你的 Google Apps Script 網址
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby3Mg70DJEc6ZZsnkZyegHcI6ytzSDLBVOaUqIJY9qrXIkA_mh1m6yuA5oG-6PLqDr2/exec";
@@ -34,29 +34,33 @@ export default function AdminPage() {
     { category: "50K", id: "FINISH", name: "50K 終點站", km: 50, enabled: true, type: "終點", cutOff: "", startTime: "" }
   ]);
 
-  // 從 Google 試算表載入目前設定
-  const fetchCurrentConfig = async () => {
+  // 驗證密碼並從 Google 試算表載入目前設定
+  const verifyAndLoadConfig = async (e) => {
+    if (e) e.preventDefault();
+    const cleanPin = pin.trim();
+    if (!cleanPin) return;
+
     setLoading(true);
     setMessage({ type: "", text: "" });
+
     try {
-      const res = await fetch(`${SCRIPT_URL}?action=getConfig`);
+      const res = await fetch(`${SCRIPT_URL}?action=getConfig&pin=${encodeURIComponent(cleanPin)}`);
       const data = await res.json();
+
       if (data.status === "OK") {
         if (data.settings) setSettings(data.settings);
         if (data.stations && data.stations.length > 0) setStations(data.stations);
+        setIsUnlocked(true);
+      } else {
+        setIsUnlocked(false);
+        setMessage({ type: "error", text: data.message || "管理員密碼錯誤，無法進入後台！" });
       }
     } catch (err) {
-      setMessage({ type: "error", text: "讀取試算表設定失敗，請確認網路連線。" });
+      setMessage({ type: "error", text: "連線驗證失敗，請確認網路或 Apps Script 部署狀態。" });
     } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (isUnlocked) {
-      fetchCurrentConfig();
-    }
-  }, [isUnlocked]);
 
   // 儲存設定並同步寫回 Google 試算表
   const handleSave = async (e) => {
@@ -119,20 +123,21 @@ export default function AdminPage() {
     setStations(stations.filter((_, idx) => idx !== index));
   };
 
-  // 1. 密碼鎖定畫面
+  // 1. 密碼鎖定畫面（必須通過雲端驗證才放行）
   if (!isUnlocked) {
     return (
       <div style={styles.container}>
         <div style={styles.card}>
           <h2 style={styles.title}>LDP 賽事計時後台控制台</h2>
-          <p style={styles.subtitle}>此頁面僅限賽事主控人員操作，修改將直接同步至雲端試算表。</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (pin.trim()) setIsUnlocked(true);
-            }}
-            style={styles.formColumn}
-          >
+          <p style={styles.subtitle}>此頁面僅限賽事主控人員操作，需通過雲端密碼驗證方可進入。</p>
+
+          {message.text && (
+            <div style={{ ...styles.alertError, marginTop: "14px", marginBottom: "0" }}>
+              {message.text}
+            </div>
+          )}
+
+          <form onSubmit={verifyAndLoadConfig} style={{ ...styles.formColumn, marginTop: "16px" }}>
             <div style={{ display: "flex", gap: "8px" }}>
               <input
                 type={showPin ? "text" : "password"}
@@ -140,6 +145,7 @@ export default function AdminPage() {
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 style={{ ...styles.input, flex: 1 }}
+                disabled={loading}
                 required
               />
               <button
@@ -150,8 +156,8 @@ export default function AdminPage() {
                 {showPin ? "隱藏" : "顯示"}
               </button>
             </div>
-            <button type="submit" style={styles.primaryBtn}>
-              解鎖並載入試算表設定
+            <button type="submit" disabled={loading} style={styles.primaryBtn}>
+              {loading ? "雲端驗證密碼中..." : "驗證並進入控制台"}
             </button>
           </form>
         </div>
@@ -159,7 +165,7 @@ export default function AdminPage() {
     );
   }
 
-  // 2. 已解鎖的控制面板
+  // 2. 已通過驗證的控制面板
   return (
     <div style={styles.container}>
       <div style={{ ...styles.card, maxWidth: "960px" }}>
@@ -169,24 +175,19 @@ export default function AdminPage() {
             <p style={styles.subtitle}>修改完成後點擊「儲存並同步」，無需手動開啟 Google 試算表</p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px", backgroundColor: "#0f172a", padding: "4px 8px", borderRadius: "6px", border: "1px solid #334155" }}>
-              <span style={{ fontSize: "12px", color: "#94a3b8" }}>PIN:</span>
-              <input
-                type={showPin ? "text" : "password"}
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                style={{ ...styles.input, width: "95px", padding: "4px 6px", border: "none", backgroundColor: "transparent" }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPin(!showPin)}
-                style={{ background: "none", border: "none", color: "#38bdf8", fontSize: "12px", cursor: "pointer" }}
-              >
-                {showPin ? "隱藏" : "顯示"}
-              </button>
-            </div>
-            <button type="button" onClick={fetchCurrentConfig} disabled={loading} style={styles.secondaryBtn}>
+            <button type="button" onClick={() => verifyAndLoadConfig()} disabled={loading} style={styles.secondaryBtn}>
               {loading ? "讀取中..." : "重新載入試算表"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsUnlocked(false);
+                setPin("");
+                setMessage({ type: "", text: "" });
+              }}
+              style={styles.dangerBtn}
+            >
+              鎖定登出
             </button>
           </div>
         </div>
