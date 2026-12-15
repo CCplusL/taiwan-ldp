@@ -8,6 +8,7 @@ import RaceDetailPage from "./pages/RaceDetailPage";
 import LivePage from "./pages/LivePage";
 import StandingsPage from "./pages/StandingsPage";
 import GalleryPage from "./pages/GalleryPage";
+import AdminPage from "./pages/AdminPage";
 
 function AppShell() {
   const [now, setNow] = useState(() => Date.now());
@@ -306,6 +307,7 @@ function AppShell() {
           <Route path="/live" element={<LivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </main>
 
