@@ -682,32 +682,30 @@ export const PILOT_STOPS_2027 = [
 
   {
     id: "nzt-6hr-2027",
-    code: "03｜BASE ENDURANCE · 基礎耐力站",
-    enCode: "03｜BASE ENDURANCE · BENCHMARK",
-    stopCode: "2027 PILOT // STAGE 03",
+    stopCode: "2027 SEASON // 鳥嘴潭站",
     region: "CENTRAL",
     regionLabel: "中部 • 南投草屯",
     enRegionLabel: "CENTRAL • Caotun, Nantou",
-    status: "COMING_SOON",
-    statusLabel: "COMING SOON",
-    enStatusLabel: "COMING SOON",
-    title: "2027 鳥嘴潭 LDP 6HR 耐力賽",
-    enTitle: "2027 Niaozuitan 6HR Endurance",
-    tagline: "「沒有拱門、沒有交管、沒有補給站，只有你、滑板，還有無盡的 6 小時。」",
-    enTagline: "\"No start arch, no traffic marshals, no aid stations — just you, your board, and 6 relentless hours.\"",
-    date: "COMING SOON",
-    enDate: "COMING SOON",
+    status: "OPEN", // 開放報名時改為 "OPEN"；賽後結算改為 "COMPLETED"
+    statusLabel: "籌備中（詳細日期與報名辦法待公告）",
+    enStatusLabel: "UPCOMING (DATE & REGISTRATION TBA)",
+    title: "2027 鳥嘴潭 6HR Ultraskate",
+    enTitle: "2027 Niaozuitan 6HR Ultraskate",
+    tagline: "「只要雙腳還在推，就沒有所謂的終點！用這 6 小時，燃燒你的全部極限！」",
+    enTagline: "\"As long as your legs keep pushing, there is no finish line. Burn it all in 6 hours!\"",
+    date: "日期與時間待公告 (TBA)",
+    enDate: "DATE & TIME TBA",
     timeRange: "09:00 — 15:00（共計 6 小時）",
     enTimeRange: "09:00 — 15:00 (6 Hours Total)",
-    targetTimestamp: "2027-09-18T09:00:00+08:00",
+    targetTimestamp: "2027-12-31T09:00:00+08:00",
     durationHours: 6,
     metrics: {
       seasonYear: "2027",
-      seasonTag: "PILOT 03",
+      seasonTag: "VOL.02",
       formatShort: "6HR LOOP",
       telemetryMain: "NFC LIVE",
-      telemetrySub: "(簡章草案)",
-      enTelemetrySub: "(DRAFT)",
+      telemetrySub: "(雙重驗證)",
+      enTelemetrySub: "(DUAL CHECK)",
       distanceLabel: "CIRCUIT // 單圈里程",
       enDistanceLabel: "CIRCUIT // LAP DISTANCE",
       distanceValue: "6.00",
@@ -718,32 +716,34 @@ export const PILOT_STOPS_2027 = [
     meetingPoint: "鳥嘴潭人工湖管理中心停車場（南投縣草屯鎮玉屏巷1之6號）",
     enMeetingPoint: "Niaozuitan Management Center Parking Lot (No. 1-6, Yuping Ln., Caotun, Nantou)",
     coordinates: "23°58'34.2\"N 120°42'18.5\"E",
-    spec: "單圈 6.0 KM • 限時 6 小時累積里程",
-    enSpec: "6.0 KM Loop • 6-Hour Cumulative Distance",
     distanceSpec: "單圈 6.0 KM • 限時 6 小時累積里程",
     enDistanceSpec: "6.0 KM Loop • 6-Hour Cumulative Distance",
     surface: "平整環湖柏油車道（A區 0K 與 D區 3.3K 設有飲水機與投幣販賣機）",
     enSurface: "Smooth lakeside asphalt path (Water dispensers & vending machines at Zone A 0K & Zone D 3.3K)",
     sanction: "Official SkateIDSA Supported Event",
-    entryFee: "全自助模式（詳細報名辦法待公告）",
-    enEntryFee: "Self-Supported Mode (Registration details TBA)",
-    registrationUrl: "",
-    resultSubmitUrl: "",
-    routeDownloadUrl: "",
-    parkingUrl: "https://web.wra.gov.tw/niaozueitan/Active_Reg.aspx?n=9042&ss=CC488156C8E64D35",
+    entryFee: "免費（限額 30 名 • 100% 全自助模式）",
+    enEntryFee: "Free Entry (30 Riders Max • 100% Self-Supported)",
+    registrationUrl: "", // ← 開放報名時填入 Google 表單連結
+    resultSubmitUrl: "", // ← 賽後填入成績回傳 Google 表單連結
+    routeDownloadUrl:
+      "https://drive.google.com/file/d/1k1l0b7aPAs0I97ho1yhQIk3c4JVPMetc/view?usp=drive_link",
+    parkingUrl:
+      "https://web.wra.gov.tw/niaozueitan/Active_Reg.aspx?n=9042&ss=CC488156C8E64D35",
     description:
-      "系列賽的數據基石與耐力基準站。全線零汽機車干擾的平整環湖專用道，依循 SkateIDSA 官方分組規範計分，專注於固定配速、肌耐力與補給節奏的極限打磨。",
+      "鳥嘴潭人工湖擁有平整鋪面的環湖車道，是中部絕佳的長距離巡航路線。延續 2026 首屆實戰經驗，2027 站同樣採「自助 Ultraskate」模式，依循國際長板距離耐力協會（SkateIDSA）官方分組規範計分，並搭配 NFC 即時感應計圈與個人 GPS 雙重驗證。",
     enDescription:
-      "The endurance benchmark of the tour. Featuring a smooth, traffic-free lakeside asphalt loop sanctioned under official SkateIDSA divisions, built for pure pacing discipline, stamina, and fueling execution.",
+      "Featuring smooth lakeside asphalt in central Taiwan, the 2027 Niaozuitan edition continues our self-supported Ultraskate format under official SkateIDSA divisions and age categories, with NFC live lap telemetry and personal GPS dual verification.",
     highlights: [
-      "Official SkateIDSA Supported Event（採 IDSA 官方分組認證）",
-      "6.0 KM 封閉式環湖專用道・個人配速與圈速基準站",
-      "NFC 即時感應計圈與個人 GPS 6 小時雙重驗證",
+      "Official SkateIDSA Supported Event（個人組採 IDSA 官方分組認證）",
+      "新增 2–3 人接力推廣組（混排同一組，獨立計分）",
+      "限額 30 人 • 免費報名全自助賽制",
+      "NFC 即時感應計圈＋個人 GPS 6 小時雙重驗證",
     ],
     enHighlights: [
-      "Official SkateIDSA Supported Event (Official Divisions)",
-      "6.0 KM traffic-free lakeside loop benchmark",
-      "NFC live lap telemetry & 6-hour personal GPS verification",
+      "Official SkateIDSA Supported Event (Official Solo Divisions)",
+      "New 2–3 Rider Relay Promo Division (Unified Team Ranking)",
+      "30-Rider Cap • Free Entry & 100% Self-Supported",
+      "NFC Live Lap Telemetry + 6-Hour Personal GPS Verification",
     ],
     hasTrackBlueprint: true,
     schedule: [
@@ -775,7 +775,7 @@ export const PILOT_STOPS_2027 = [
     ],
     rules: [
       "【SkateIDSA 官方分組規範】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
-      "【起滑與計時規則】09:00 準時按下個人具備 GPS 紀錄功能之裝置（Garmin / Apple Watch / COROS / SUUNTO 或手機 App 如 NRC、Strava、Runkeeper），目標設定為「時間：6 小時」，時間一到立即按停並上傳總里程與軌跡截圖（禁止拼接多裝置紀錄）。",
+      "【起滑與計時規則】09:00 準時按下個人具備 GPS 紀錄功能之裝置（Garmin / Apple Watch / COROS / SUUNTO 或手機 App 如 NRC、Strava、Runkeeper），目標設定為「時間：6 小時」，時間一到立即按停並上傳總里程與軌跡截圖（禁止拼接多裝置紀錄）。本場同時搭配 NFC 即時感應計圈作為輔助驗證。",
       "【電力與里程認定】手機連續紀錄 6 小時極耗電，請務必攜帶行動電源；手錶請充飽至 100% 並確認 GPS 可連續運作 6 小時以上。若因沒電導致紀錄中斷，一律以最終實際儲存並上傳的里程為唯一依據，恕不憑空補償。",
       "【全自助補給與裝備】現場無官方補給站與帳篷，可將汽機車停放停車場作為專屬後車廂 Pit Stop，或背負水袋背包。不限板型（LDP 專用板、長板、衝浪滑板、飄移板皆可），安全帽為強制裝備。",
       "【最高禮讓原則】賽道為水利署開放性公共空間，非全線封閉，遇散步民眾與家庭請務必減速甚至煞車禮讓，絕對禁止在人群中高速穿梭。",
@@ -783,25 +783,41 @@ export const PILOT_STOPS_2027 = [
     ],
     enRules: [
       "[SkateIDSA Official Divisions] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
-      "[Start & GPS Timing] Start your personal GPS device (Garmin, Apple Watch, COROS, SUUNTO, or Strava/NRC/Runkeeper) promptly at 09:00 with a 6-hour duration target. Stop immediately at 15:00 and upload your total distance & map screenshot (combining multiple logs is prohibited).",
+      "[Start & GPS Timing] Start your personal GPS device (Garmin, Apple Watch, COROS, SUUNTO, or Strava/NRC/Runkeeper) promptly at 09:00 with a 6-hour duration target. Stop immediately at 15:00 and upload your total distance & map screenshot (combining multiple logs is prohibited). Supported by NFC live lap telemetry.",
       "[Battery & Distance Verification] Continuous 6-hour GPS tracking drains phone batteries fast — bring a power bank and charge watches to 100%. Only recorded and submitted GPS distance counts; no manual mileage adjustments will be granted for dead batteries.",
       "[Self-Supported Gear & Pit Stop] No official aid stations are provided. Use your parked vehicle as a personal Pit Stop or carry a hydration pack. Any non-motorized board (LDP, longboard, surfskate, freeline) is allowed. Certified helmets are strictly mandatory.",
       "[Pedestrian Right-of-Way] The lakeside path is an open public park, not a closed course. Always slow down or brake for walkers and families; high-speed weaving through pedestrians is strictly forbidden.",
       "[No Drones & Leave No Trace] Niaozuitan is a statutory no-fly zone for drones (water reservoir protection area). Aerial drones are strictly prohibited (handheld action cameras only). Open flames/stoves are banned, and all trash must be packed out.",
     ],
+    relayRules: [
+      "【組隊與排名】每隊 2 至 3 人混排同一組，成績與個人組獨立計算，不納入 SkateIDSA 個人認證。",
+      "【交棒區與感應信物】每隊發放 1 條專屬 NFC 感應手環作為接力棒，須於 A 區停車場（0K 起終點感應區）完成刷卡並交棒。",
+      "【賽道單人原則】同一時間每隊最多僅限 1 人在賽道上，嚴禁陪滑或破風帶滑。不限每人連續滑行圈數與換棒順序。",
+      "【圈數結算】15:00 時間一到僅計入完成感應之完整圈數（每圈 6.0 km），同圈數者以最後一圈完成時間較早者勝出。",
+      "【唯一計分依據】接力組統一以現場 NFC 感應系統紀錄為唯一成績依據，不開放 GPS 截圖人工補登。請各隊員交棒時務必減速刷卡，並自行確認感應成功（有提示音／畫面跳出）後再行交棒或出發。",
+      "【共乘提醒】接力組請盡量共乘 1 台車並提前上網預約上下午停車時段。",
+    ],
+    enRelayRules: [
+      "[Team & Ranking] Teams of 2–3 riders compete in a single unified division, ranked separately from Solo divisions (not eligible for SkateIDSA individual ranking).",
+      "[Exchange Zone & Baton] Each team receives 1 NFC wristband baton and must tag in and exchange exclusively inside the Zone A Pit Zone (0K start/finish).",
+      "[One Rider on Course] Only 1 rider per team may be on course at a time — no pacing or drafting by teammates. No limit on consecutive laps or exchange order.",
+      "[Lap Scoring] At 15:00, only completed NFC-logged laps (6.0 km each) count; ties are broken by the earlier final-lap completion time.",
+      "[Official Timing Only] The NFC lap-counting system is the sole official timing record for the Relay division; no manual GPS adjustments or backfills will be accepted. Please slow down when tagging and confirm the scan beep/display before exchanging or departing.",
+      "[Carpooling] Relay teams are strongly encouraged to carpool in 1 vehicle and book both morning and afternoon parking slots.",
+    ],
     logistics: {
       parking:
-        "開車前來必須於活動前2週內（最遲活動前 3 天，當天無法預約）至「水利署中區水資源分署官網－鳥嘴潭人工湖小客車預約系統」申請，且須同時勾選「上午 (8:30~13:00)」與「下午 (13:00~17:30)」兩個時段！抵達大門報車牌進入（機車與自行車免預約直接放行）。",
+        "開車前來必須於活動前2週內（最遲活動前 3 天，當天無法預約）至「水利署中區水資源分署官網－鳥嘴潭人工湖小客車預約系統」申請，且須同時勾選「上午 (8:30~13:00)」與「下午 (13:00~17:30)」兩個時段！抵達大門報車牌進入（機車與自行車免預約直接放行）。若未預約額滿，汽車僅能停放園區外周邊狹小道路再步行入園。",
       enParking:
-        "Drivers MUST book a parking slot online via the Water Resources Agency portal within 2 weeks prior (at least 3 days before event day). Select BOTH Morning (08:30–13:00) and Afternoon (13:00–17:30) slots! Motorcycles and bicycles enter freely.",
+        "Drivers MUST book a parking slot online via the Water Resources Agency portal within 2 weeks prior (and at least 3 days before event day; no same-day booking). Select BOTH Morning (08:30–13:00) and Afternoon (13:00–17:30) slots! Motorcycles and bicycles enter freely without reservation.",
       driving:
-        "導航搜尋「鳥嘴潭人工湖管理中心」（南投縣草屯鎮玉屏巷1之6號）。國道六號下「東草屯交流道」後，請在第一個紅綠燈迴轉。",
+        "導航搜尋「鳥嘴潭人工湖管理中心」（南投縣草屯鎮玉屏巷1之6號）。國道六號下「東草屯交流道」後，請在第一個紅綠燈迴轉（切勿完全依賴導航盲目行駛，以免被導入難以會車的鄉間小路）。",
       enDriving:
-        "Navigate to 'Niaozuitan Management Center' (No. 1-6, Yuping Ln., Caotun, Nantou). Exit Freeway 6 at Dongcaotun Interchange and make a U-turn at the first traffic light.",
+        "Navigate to 'Niaozuitan Management Center' (No. 1-6, Yuping Ln., Caotun, Nantou). Exit Freeway 6 at Dongcaotun Interchange and make a U-turn at the first traffic light (avoid narrow farm lanes suggested by GPS shortcuts).",
       transit:
         "可搭乘巴士至「草屯站」下車後轉乘計程車前往園區（考量滑板裝備與 6 小時補給量，強烈建議自行開車或揪團共乘）。",
       enTransit:
-        "Take an intercity bus to 'Caotun Station' and transfer by taxi (~10 mins). Carpooling is strongly recommended.",
+        "Take an intercity bus to 'Caotun Station' and transfer by taxi (~10 mins). Due to boards and 6-hour supplies, carpooling is strongly recommended.",
     },
     watchGuides: [
       {
@@ -812,7 +828,7 @@ export const PILOT_STOPS_2027 = [
         steps:
           "開啟 Garmin Connect App > 訓練與規劃 > 訓練 > 建立訓練 > 選擇「其他」或「跑步」> 持續時間類型設為「時間 (Time)」輸入 06:00:00 > 同步至手錶。時間到時手錶會自動結束紀錄。",
         enSteps:
-          "Open Garmin Connect App > Training & Planning > Workouts > Create a Workout > Select 'Other' or 'Run' > Set Duration Type to 'Time' (06:00:00) > Sync to watch.",
+          "Open Garmin Connect App > Training & Planning > Workouts > Create a Workout > Select 'Other' or 'Run' > Set Duration Type to 'Time' (06:00:00) > Sync to watch. The watch stops automatically at 6 hours.",
       },
       {
         brand: "Apple Watch",
@@ -822,7 +838,47 @@ export const PILOT_STOPS_2027 = [
         steps:
           "開啟「體能訓練」App > 點擊運動項目旁的「...」> 選擇「時間」或「自訂」設定為 6:00:00。達成 6 小時目標時手錶會震動提醒，請立即按停紀錄。",
         enSteps:
-          "Open Workout App > Tap '...' next to Outdoor Run/Other > Select 'Time' or 'Custom' and set to 6:00:00. Stop immediately when alerted.",
+          "Open Workout App > Tap '...' next to Outdoor Run/Other > Select 'Time' or 'Custom' and set to 6:00:00. Stop the workout immediately when the 6-hour alert vibrates.",
+      },
+      {
+        brand: "COROS 手錶",
+        enBrand: "COROS Watch",
+        method: "使用「訓練」模式",
+        enMethod: "Structured Workout Mode",
+        steps:
+          "在 COROS App 進入個人頁面 > 訓練庫 > 建立新訓練 > 新增持續時間為「6 小時」的訓練步驟並同步至手錶，時間到將自動發出停止通知。",
+        enSteps:
+          "In COROS App go to Profile > Workout Library > Create Workout > Add a 6-hour duration step and sync to watch for automatic completion alerts.",
+      },
+      {
+        brand: "SUUNTO 手錶",
+        enBrand: "SUUNTO Watch",
+        method: "設定「目標」功能",
+        enMethod: "Duration Target Option",
+        steps:
+          "開始活動前向下捲動至「選項 (Options)」或「目標 (Target)」> 開啟「時間目標」設定為 6 小時，時間到達提醒時按下按鈕儲存。",
+        enSteps:
+          "Before starting, scroll down to Options > Target > Enable Duration Target and set to 6 hours. Save the log as soon as the target alert triggers.",
+      },
+      {
+        brand: "Nike Run Club",
+        enBrand: "Nike Run Club",
+        method: "目標時間設定",
+        enMethod: "Set a Time Goal",
+        steps:
+          "主畫面點擊「設定目標 (Set a Goal)」> 選擇「時間 (Time)」手動調整至 6:00:00 > 點擊開始，達成 6 小時目標時手錶會震動提醒，請立即按停紀錄。",
+        enSteps:
+          "Tap 'Set a Goal' on the main screen > Select 'Time' and dial to 6:00:00 > Start. End the session immediately once the 6-hour mark is reached.",
+      },
+      {
+        brand: "ASICS Runkeeper",
+        enBrand: "ASICS Runkeeper",
+        method: "目標訓練自動計時",
+        enMethod: "Target Duration Workout",
+        steps:
+          "點擊「選取訓練 (Select Workout)」>「目標訓練 (Target Pace/Duration)」> 選擇「時間目標」並設定為 6 小時。達成 6 小時目標時手錶會震動提醒，請立即按停紀錄。",
+        enSteps:
+          "Tap 'Select Workout' > 'Target Pace/Duration' > Choose Time Goal and set to 6 hours. Stop recording immediately when alerted.",
       },
     ],
     nutritionTips: [
@@ -830,23 +886,31 @@ export const PILOT_STOPS_2027 = [
         title: "水分與電解質（防抽筋關鍵）",
         enTitle: "Hydration & Electrolytes (Cramp Prevention)",
         content:
-          "建議每小時補充 500ml ~ 800ml 液體，搭配運動飲料、電解質發泡錠或鹽錠（每小時 1~2 顆）。園區 A 區公廁（0K）與 D 區公廁（約 3.3K）設有飲水機及投幣式飲料販賣機。",
+          "不要只喝純水！建議每小時補充 500ml ~ 800ml 液體，搭配運動飲料、電解質發泡錠或鹽錠（每小時 1~2 顆）。園區 A 區公廁（0K）與 D 區公廁（約 3.3K）設有飲水機及投幣式飲料販賣機（請自備零錢）。",
         enContent:
-          "Aim for 500–800 ml of fluids per hour paired with sports drinks or electrolyte/salt tablets. Water dispensers and vending machines are located at Zone A (0K) and Zone D (3.3K).",
+          "Avoid drinking plain water alone. Aim for 500–800 ml of fluids per hour paired with sports drinks or electrolyte/salt tablets. Water dispensers and coin vending machines are located at Zone A (0K) and Zone D (3.3K).",
       },
       {
         title: "少量多餐能量補充（預防撞牆期）",
         enTitle: "Steady Carb Fueling (Avoid Bonking)",
         content:
-          "建議每 45~60 分鐘穩定攝取碳水化合物（能量膠每小時 1 包、果汁糖、蜂蜜、羊羹、香蕉、能量棒或小餐包）。",
+          "建議每 45~60 分鐘穩定攝取碳水化合物（能量膠每小時 1 包、果汁糖、蜂蜜、羊羹、香蕉、能量棒或小餐包）。嚴禁食用油膩、難消化或易脹氣食物（如炸雞、大量糯米）。",
         enContent:
-          "Consume easily digestible carbs every 45–60 minutes (energy gels, gummies, bananas, energy bars, or small buns).",
+          "Consume easily digestible carbs every 45–60 minutes (energy gels, gummies, bananas, energy bars, or small buns). Avoid greasy, heavy, or gas-inducing foods during the 6-hour effort.",
+      },
+      {
+        title: "防曬降溫與配速策略",
+        enTitle: "Sun Protection & Pacing Strategy",
+        content:
+          "鳥嘴潭環湖路段開闊、樹蔭稀少，務必塗抹高係數防曬乳並配戴運動太陽眼鏡、魔術頭巾或涼感袖套。前 2 小時請保持在能輕鬆對話的 Zone 2 有氧配速，若出現頭暈、心悸或異常冷汗請立刻停下休息並向車友求援。",
+        enContent:
+          "The lakeside loop has minimal shade — wear high-SPF sunscreen, sunglasses, and UV sleeves. Stay in conversational Zone 2 aerobic pace for the first 2 hours, and stop immediately if you feel dizzy or lightheaded.",
       },
     ],
     disclaimer:
-      "本活動由劉仲維 (Liu Chung-Wei) 發起並統籌，性質為自助式板友耐力挑戰賽。現場無封路管制，亦無醫療團隊與公共意外險進駐，強烈建議參與者自行投保「個人旅平險」或「特定活動險」。參與者須全程配戴安全帽、遵守園區規範與禮讓行人，自負全責。",
+      "本活動由劉仲維 (Liu Chung-Wei) 發起並統籌，性質為自助式板友耐力挑戰賽。現場無封路管制，亦無醫療團隊與公共意外險進駐，強烈建議參與者自行投保「個人旅平險」或「特定活動險」。參與者須全程配戴安全帽、遵守園區規範與禮讓行人，任何個人意外、裝備損壞或與他人之糾紛皆由參與者自行承擔完全責任，並同意免除主辦人及協辦人員之法律追訴權與損害賠償責任。",
     enDisclaimer:
-      "Organized by Liu Chung-Wei as a self-supported community endurance challenge. No road closure, medical staff, or event liability insurance is provided; helmets and personal insurance are strongly advised, and riders assume full responsibility.",
+      "Organized by Liu Chung-Wei as a self-supported community endurance challenge. There is no road closure, medical staff, or event liability insurance on site; participants are strongly advised to purchase personal travel/sports insurance. Helmets and pedestrian right-of-way rules are mandatory, and each participant assumes full personal responsibility for safety and equipment.",
   },
 
   {

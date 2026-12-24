@@ -51,7 +51,10 @@ export default function RaceDetailPage() {
   }
 
   const isOpen = race.status === "OPEN";
+  const isCompleted = race.status === "COMPLETED";
   const activeRules = lang === "en" && race.enRules ? race.enRules : race.rules;
+  const activeRelayRules =
+    lang === "en" && race.enRelayRules ? race.enRelayRules : race.relayRules || [];
 
   return (
     <div className="bg-[#111111] pb-24 text-[#F5F5F0]">
@@ -74,6 +77,8 @@ export default function RaceDetailPage() {
               className={`px-2.5 py-0.5 text-xs font-black uppercase ${
                 isOpen
                   ? "bg-[#CCFF00] text-[#111111]"
+                  : isCompleted
+                  ? "border border-zinc-600 bg-zinc-800 text-zinc-200"
                   : "bg-zinc-800 text-zinc-400"
               }`}
             >
@@ -147,23 +152,68 @@ export default function RaceDetailPage() {
             </div>
           </div>
 
-          {/* 報名操作按鈕 */}
+          {/* 報名與賽後操作按鈕 */}
           <div className="mt-8 flex flex-wrap items-center gap-4 font-mono">
-            {isOpen && race.registrationUrl ? (
-              <a
-                href={race.registrationUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 bg-[#CCFF00] px-7 py-3.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[4px_4px_0px_#3F3F46]"
-              >
-                <span>
-                  {pick(
-                    "REGISTER NOW / 填寫報名表單",
-                    "REGISTER NOW / ENTRY FORM"
-                  )}
-                </span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
+            {isCompleted ? (
+              <>
+                <Link
+                  to="/standings"
+                  className="inline-flex items-center gap-2 bg-[#CCFF00] px-7 py-3.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[4px_4px_0px_#3F3F46]"
+                >
+                  <span>
+                    {pick(
+                      "OFFICIAL RESULTS / 查看官方完賽成績",
+                      "OFFICIAL RESULTS / VIEW STANDINGS"
+                    )}
+                  </span>
+                  <ExternalLink className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/gallery"
+                  className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
+                >
+                  <span>
+                    {pick(
+                      "EVENT GALLERY / 查看賽事相簿",
+                      "EVENT GALLERY / VIEW PHOTOS"
+                    )}
+                  </span>
+                  <ExternalLink className="h-4 w-4" />
+                </Link>
+              </>
+            ) : isOpen && race.registrationUrl ? (
+              <>
+                <a
+                  href={race.registrationUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 bg-[#CCFF00] px-7 py-3.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-white transition shadow-[4px_4px_0px_#3F3F46]"
+                >
+                  <span>
+                    {pick(
+                      "REGISTER NOW / 填寫報名表單",
+                      "REGISTER NOW / ENTRY FORM"
+                    )}
+                  </span>
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+                {race.resultSubmitUrl && (
+                  <a
+                    href={race.resultSubmitUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
+                  >
+                    <span>
+                      {pick(
+                        "SUBMIT RESULT / 賽後回報完賽成績",
+                        "SUBMIT RESULT / POST-RACE GPS UPLOAD"
+                      )}
+                    </span>
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                )}
+              </>
             ) : (
               <button
                 disabled
@@ -171,23 +221,6 @@ export default function RaceDetailPage() {
               >
                 {pick("本場次尚未開放報名", "REGISTRATION NOT YET OPEN")}
               </button>
-            )}
-
-            {race.resultSubmitUrl && (
-              <a
-                href={race.resultSubmitUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
-              >
-                <span>
-                  {pick(
-                    "SUBMIT RESULT / 賽後回報完賽成績",
-                    "SUBMIT RESULT / POST-RACE GPS UPLOAD"
-                  )}
-                </span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
             )}
           </div>
         </div>
@@ -409,11 +442,15 @@ export default function RaceDetailPage() {
               </div>
             </div>
 
+            {/* 一般組與共通安全規則 */}
             <div className="border border-zinc-800 bg-[#161618] p-8">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 text-[#FF3B30]" />
                 <h2 className="text-xl font-black italic uppercase text-white">
-                  {pick("RULES & SAFETY • 賽制計時與場地守則", "RULES & SAFETY PROTOCOL")}
+                  {pick(
+                    "SOLO & GENERAL RULES • 一般組與場地守則",
+                    "SOLO & GENERAL RULES"
+                  )}
                 </h2>
               </div>
               <ul className="mt-6 space-y-4">
@@ -425,6 +462,34 @@ export default function RaceDetailPage() {
                 ))}
               </ul>
             </div>
+
+            {/* 獨立框：2–3 人接力推廣組規則（只有填寫 relayRules 的場次才會顯示） */}
+            {activeRelayRules.length > 0 && (
+              <div className="border-2 border-[#CCFF00]/60 bg-[#161618] p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Award className="h-5 w-5 text-[#CCFF00]" />
+                    <h2 className="text-xl font-black italic uppercase text-white">
+                      {pick(
+                        "RELAY DIVISION • 2–3 人接力推廣組規則",
+                        "RELAY DIVISION • 2–3 RIDER TEAM RULES"
+                      )}
+                    </h2>
+                  </div>
+                  <span className="border border-[#CCFF00]/50 bg-[#CCFF00]/10 px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-[#CCFF00]">
+                    {pick("PROMO DIVISION", "PROMO DIVISION")}
+                  </span>
+                </div>
+                <ul className="mt-6 space-y-4">
+                  {activeRelayRules.map((rule, idx) => (
+                    <li key={idx} className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
+                      <CheckCircle2 className="h-5 w-5 text-[#CCFF00] shrink-0 mt-0.5" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* 右側 5 欄：停車資訊、交通指引與基本資訊 */}

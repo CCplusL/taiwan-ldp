@@ -27,19 +27,24 @@ import {
 import { useLanguage } from "../context/LanguageContext";
 
 export default function HomePage() {
-  // 合併所有賽季站點，只要狀態改成 OPEN 就能自動接棒上首屏
+  // 合併所有賽季站點，並依 status 自動分流
   const ALL_RACES = [...TOUR_STOPS, ...(PILOT_STOPS_2027 || [])];
-  const unlockedRaces = ALL_RACES.filter(
-    (stop) => stop.status === "OPEN" || stop.status === "COMPLETED"
-  );
+
+  // 1. 進行中 / 開放報名中的賽事（顯示於上方輪播大卡片）
+  const activeRaces = ALL_RACES.filter((stop) => stop.status === "OPEN");
+
+  // 2. 已完賽歷史紀錄（自動降級為下方單行清單）
+  const completedRaces = ALL_RACES.filter((stop) => stop.status === "COMPLETED");
+
+  // 3. 尚未解鎖的 2027 試辦站點預告字卡（顯示於輪播大卡片右側）
   const lockedPilotStops = (PILOT_STOPS_2027 || []).filter(
     (stop) => stop.status !== "OPEN" && stop.status !== "COMPLETED"
   );
 
-  // 自動抓取「尚未完賽且 OPEN」的第一場賽事作為首屏主推；若全數完賽則顯示最後一場已解鎖賽事
+  // 自動抓取「尚未完賽且 OPEN」的第一場賽事作為首屏主推；若全數完賽則顯示最後一場已完賽賽事
   const nextRace =
-    unlockedRaces.find((stop) => stop.status === "OPEN") ||
-    unlockedRaces[unlockedRaces.length - 1] ||
+    activeRaces[0] ||
+    completedRaces[completedRaces.length - 1] ||
     TOUR_STOPS[0];
 
   const { lang, ui, pick } = useLanguage();
@@ -369,7 +374,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ==================== 賽事總覽（已解鎖站點 + 尚未解鎖預告字卡） ==================== */}
+      {/* ==================== 賽事總覽（近期大卡片輪播 + 已完賽單行清單） ==================== */}
       <section id="tour" className="mx-auto max-w-6xl px-5 sm:px-6 py-16 sm:py-24">
         <div className="mb-8 sm:mb-10 flex items-end justify-between gap-3">
           <div>
@@ -409,12 +414,13 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* 1. 近期開放 / 籌備中橫向輪播（已自動排除 COMPLETED） */}
         <div
           ref={tourSliderRef}
           className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 sm:gap-6"
         >
-          {/* 第一部分：所有已解鎖站點（status 為 OPEN 或 COMPLETED） */}
-          {unlockedRaces.map((stop) => {
+          {/* 第一部分：所有 OPEN 開放中站點 */}
+          {activeRaces.map((stop) => {
             const stopPhase = getStopPhase(stop);
             const stopHighlights =
               lang === "en" && stop.enHighlights ? stop.enHighlights : stop.highlights || [];
@@ -422,11 +428,7 @@ export default function HomePage() {
             return (
               <div
                 key={stop.id}
-                className={`w-[88%] sm:w-[460px] lg:w-[500px] shrink-0 snap-start flex flex-col justify-between p-6 sm:p-8 ${
-                  stopPhase === "COMPLETED"
-                    ? "border-2 border-zinc-700 bg-[#18181B]"
-                    : "border-2 border-[#CCFF00] bg-[#18181B] shadow-[6px_6px_0px_#CCFF00]"
-                }`}
+                className="w-[88%] sm:w-[460px] lg:w-[500px] shrink-0 snap-start flex flex-col justify-between p-6 sm:p-8 border-2 border-[#CCFF00] bg-[#18181B] shadow-[6px_6px_0px_#CCFF00]"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
@@ -442,11 +444,6 @@ export default function HomePage() {
                     {stopPhase === "LIVE" && (
                       <span className="bg-[#FF3B30] px-2.5 py-0.5 text-[11px] font-black uppercase text-white">
                         {pick("LIVE • 賽事進行中", "LIVE • IN PROGRESS")}
-                      </span>
-                    )}
-                    {stopPhase === "COMPLETED" && (
-                      <span className="border border-zinc-600 bg-zinc-800 px-2.5 py-0.5 text-[11px] font-black uppercase text-zinc-300">
-                        {pick("COMPLETED // 已完賽", "COMPLETED // ARCHIVED")}
                       </span>
                     )}
                   </div>
@@ -527,16 +524,6 @@ export default function HomePage() {
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>
                   )}
-
-                  {stopPhase === "COMPLETED" && (
-                    <Link
-                      to="/standings"
-                      className="flex items-center justify-center gap-2 border border-zinc-700 bg-[#111111] px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider text-zinc-300 hover:border-[#CCFF00] hover:text-[#CCFF00] transition"
-                    >
-                      <span>{pick("完賽成績", "RESULTS")}</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Link>
-                  )}
                 </div>
               </div>
             );
@@ -603,6 +590,68 @@ export default function HomePage() {
             </div>
           ))}
         </div>
+
+        {/* 2. 已完賽歷史紀錄（降級為極簡單行清單） */}
+        {completedRaces.length > 0 && (
+          <div className="mt-10 border-t border-zinc-800/80 pt-8">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 font-mono text-xs font-black uppercase tracking-widest text-zinc-400">
+                <span className="h-2 w-2 bg-zinc-500" />
+                <span>{pick("ARCHIVE // 已完賽歷史紀錄", "ARCHIVE // COMPLETED EVENTS")}</span>
+                <span className="border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-500">
+                  {String(completedRaces.length).padStart(2, "0")}
+                </span>
+              </div>
+            </div>
+
+            <div className="divide-y divide-zinc-800/80 border border-zinc-800 bg-[#161618]">
+              {completedRaces.map((stop) => (
+                <div
+                  key={stop.id}
+                  className="group flex flex-col gap-3 px-4 py-3.5 transition hover:bg-zinc-900/80 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                >
+                  {/* 左側：日期 + 賽事名稱 + 規格標籤 */}
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4 min-w-0">
+                    <span className="shrink-0 font-mono text-xs font-bold text-zinc-500">
+                      {stop.date.split(" (")[0]}
+                    </span>
+
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="font-sans text-sm sm:text-base font-black text-white group-hover:text-[#CCFF00] transition truncate">
+                        {pick(stop.title, stop.enTitle)}
+                      </span>
+                      <span className="shrink-0 border border-zinc-700/80 bg-[#111111] px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-400">
+                        {stop.metrics?.formatShort || "ENDURANCE"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 右側：精簡快捷按鈕（簡章 / 成績 / 相簿） */}
+                  <div className="flex shrink-0 items-center gap-2 font-mono text-xs font-bold">
+                    <Link
+                      to={`/races/${stop.id}`}
+                      className="border border-zinc-700 bg-[#111111] px-3 py-1.5 text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+                    >
+                      {pick("簡章", "INFO")}
+                    </Link>
+                    <Link
+                      to="/standings"
+                      className="border border-[#CCFF00]/50 bg-[#CCFF00]/10 px-3 py-1.5 text-[#CCFF00] transition hover:bg-[#CCFF00] hover:text-[#111111]"
+                    >
+                      {pick("成績 ↗", "RESULTS ↗")}
+                    </Link>
+                    <Link
+                      to="/gallery"
+                      className="border border-zinc-700 bg-[#111111] px-3 py-1.5 text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+                    >
+                      {pick("相簿 ↗", "GALLERY ↗")}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ==================== Taiwan LDP 賽事標準 ==================== */}
