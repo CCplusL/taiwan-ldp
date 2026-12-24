@@ -277,8 +277,11 @@ export const GLOBAL_6HR_BENCHMARKS = [
   { event: "Dutch Quarter Ultraskate 2024", athlete: "Rick Pronk", mileage: "141.21 km" },
   { event: "Dutch Quarter Ultraskate 2024", athlete: "Lennart van de Peppel", mileage: "141.21 km" },
   { event: "Dutch Quarter Ultraskate 2024", athlete: "Paul McMahon", mileage: "141.21 km" },
+  { event: "6hr Dutch Ultraskate 2026 (NL)", athlete: "Shumie Loo (Push-Open)", mileage: "119.00 km" },
+  { event: "6hr Dutch Ultraskate 2026 (NL)", athlete: "Tim Verschoor (Push-Open)", mileage: "119.00 km" },
   { event: "GoSkate 6h UK 2025", athlete: "Stefan Gransow", mileage: "118.00 km" },
   { event: "GoSkate 6h UK 2025", athlete: "Michael Preedy", mileage: "118.00 km" },
+  { event: "6hr Dutch Ultraskate 2026 (NL)", athlete: "Viola Weinert (Push-Women)", mileage: "116.00 km" },
   { event: "Brasil 6 Hour Ultraskate 2024", athlete: "Holger Witzel", mileage: "104.00 km" },
 ];
 
