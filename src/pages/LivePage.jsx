@@ -13,58 +13,28 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import {
-  ORG_CONFIG,
   TOUR_STOPS,
-  FALLBACK_LEADERBOARD,
+  PILOT_STOPS_2027,
   IDSA_DIVISIONS,
 } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
+import { useRaceClock, useRaceTelemetry, telemetryStatusText } from "../hooks/useRaceTelemetry";
 
 export default function LivePage() {
-  const activeRace = TOUR_STOPS[0];
   const { pick } = useLanguage();
-
-  const [leaderboard, setLeaderboard] = useState(FALLBACK_LEADERBOARD);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(
-    pick("等待首次同步...", "WAITING FOR SYNC...")
-  );
-  const [countdown, setCountdown] = useState(30);
+  const now = useRaceClock();
+  const board = useRaceTelemetry([...TOUR_STOPS, ...(PILOT_STOPS_2027 || [])], now);
+  const activeRace = board.race;
+  const leaderboard = board.rows;
+  const isRefreshing = board.isRefreshing;
+  const fetchLiveBoard = board.refresh;
+  const countdown = board.countdown;
+  const lastUpdated = telemetryStatusText(board, pick);
   const [selectedDiscipline, setSelectedDiscipline] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [isTheaterMode, setIsTheaterMode] = useState(false);
 
-  const fetchLiveBoard = async () => {
-    if (!ORG_CONFIG.googleSheetApiUrl) return;
-    setIsRefreshing(true);
-    try {
-      const res = await fetch(ORG_CONFIG.googleSheetApiUrl);
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setLeaderboard(data);
-        setLastUpdated(`LIVE SYNC • ${new Date().toLocaleTimeString()}`);
-        setCountdown(30);
-      }
-    } catch (err) {
-      console.error("讀取即時試算表失敗:", err);
-      setLastUpdated(pick("連線異常，將於 30 秒後重試", "SYNC ERROR • RETRYING IN 30S"));
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    fetchLiveBoard();
-    const pollTimer = setInterval(fetchLiveBoard, 30000);
-    const secTimer = setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? 30 : prev - 1));
-    }, 1000);
-    return () => {
-      clearInterval(pollTimer);
-      clearInterval(secTimer);
-    };
-  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   // 統計全場指標
   const stats = useMemo(() => {
@@ -162,7 +132,7 @@ export default function LivePage() {
               <button
                 type="button"
                 onClick={fetchLiveBoard}
-                disabled={isRefreshing}
+                disabled={isRefreshing || !board.enabled}
                 className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#CCFF00] px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-black uppercase text-[#111111] hover:bg-white transition cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw
@@ -171,7 +141,7 @@ export default function LivePage() {
                   }`}
                 />
                 <span>
-                  {pick("更新", "SYNC")} ({countdown}s)
+                  {pick("更新", "SYNC")} {board.enabled ? `(${countdown}s)` : "(—)"}
                 </span>
               </button>
             </div>
@@ -180,18 +150,18 @@ export default function LivePage() {
           <div className="mt-5 sm:mt-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 font-mono text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#CCFF00]">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-[#FF3B30] animate-ping" />
-                <span>NFC LIVE TELEMETRY WAR ROOM</span>
+                <span className={board.enabled ? "h-2 w-2 sm:h-2.5 sm:w-2.5 bg-[#FF3B30] animate-ping" : "h-2 w-2 bg-zinc-500"} />
+                <span>{board.enabled ? "NFC LIVE TELEMETRY WAR ROOM" : "RACE TELEMETRY • STANDBY"}</span>
               </div>
               <h1 className="mt-1.5 sm:mt-2 text-2xl sm:text-5xl font-black italic tracking-tight text-white uppercase">
                 {pick("賽事即時成績戰情室", "LIVE TELEMETRY BOARD")}
               </h1>
               <p className="mt-1.5 sm:mt-2 font-mono text-xs sm:text-sm text-zinc-400">
-                {pick(activeRace.title, activeRace.enTitle)} • {lastUpdated}
+                {activeRace ? pick(activeRace.title, activeRace.enTitle) : pick("暫無賽事", "NO EVENT")} • {lastUpdated}
               </p>
             </div>
 
-            {activeRace.resultSubmitUrl && (
+            {board.phase === "ENDED" && activeRace?.resultSubmitUrl && (
               <a
                 href={activeRace.resultSubmitUrl}
                 target="_blank"
@@ -216,7 +186,7 @@ export default function LivePage() {
                 </span>
               </div>
               <div className="mt-1.5 text-lg sm:text-2xl font-black text-[#CCFF00]">
-                {stats.leaderKm} <span className="text-xs">KM</span>
+                {board.status === "READY" ? stats.leaderKm : "—"} <span className="text-xs">KM</span>
               </div>
               <div className="mt-0.5 truncate font-sans text-xs font-bold text-zinc-300">
                 {stats.leaderName}
@@ -231,10 +201,10 @@ export default function LivePage() {
                 </span>
               </div>
               <div className="mt-1.5 text-lg sm:text-2xl font-black text-white">
-                {stats.totalKm} <span className="text-xs text-[#CCFF00]">KM</span>
+                {board.status === "READY" ? stats.totalKm : "—"} <span className="text-xs text-[#CCFF00]">KM</span>
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
-                6.00 KM / LAP
+                {activeRace?.metrics?.distanceValue && activeRace?.metrics?.formatShort === "6HR LOOP" ? `${activeRace.metrics.distanceValue} KM / LAP` : "—"}
               </div>
             </div>
 
@@ -246,9 +216,9 @@ export default function LivePage() {
                 </span>
               </div>
               <div className="mt-1.5 text-lg sm:text-2xl font-black text-white">
-                {stats.activeCount}{" "}
+                {board.status === "READY" ? stats.activeCount : "—"}{" "}
                 <span className="text-xs font-bold text-zinc-500">
-                  / {stats.totalRiders}
+                  / {board.status === "READY" ? stats.totalRiders : "—"}
                 </span>
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
@@ -264,7 +234,7 @@ export default function LivePage() {
                 </span>
               </div>
               <div className="mt-1.5 text-lg sm:text-2xl font-black text-[#CCFF00]">
-                {countdown}s
+                {board.enabled ? `${countdown}s` : "—"}
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
                 GOOGLE SHEETS API
@@ -316,7 +286,12 @@ export default function LivePage() {
         {/* 篩選無結果提示 */}
         {filteredBoard.length === 0 ? (
           <div className="border border-zinc-800 bg-[#161618] py-14 px-6 text-center font-mono text-xs text-zinc-400">
-            {pick(
+            {leaderboard.length === 0 ? (
+              <>
+                <p>{board.status === "READY" ? pick("尚無感應紀錄", "NO CHECK-INS YET") : lastUpdated}</p>
+                <Link to="/standings" className="mt-4 inline-block border border-[#CCFF00] px-4 py-2 text-[#CCFF00]">{pick("查看官方歷史成績", "VIEW OFFICIAL RESULTS")}</Link>
+              </>
+            ) : pick(
               "找不到符合條件的選手紀錄，請切換組別或清除搜尋關鍵字。",
               "No matching riders found. Try clearing your search or switching divisions."
             )}

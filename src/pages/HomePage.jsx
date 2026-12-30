@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "react-router";
 import {
   Calendar,
@@ -20,11 +20,13 @@ import {
   ORG_CONFIG,
   TOUR_STOPS,
   PILOT_STOPS_2027,
-  FALLBACK_LEADERBOARD,
   PARTNERS,
+  isIdsaSupported,
   GALLERY_ALBUMS,
 } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
+import { getRacePhase, getCountdown, canRegister } from "../data/raceRuntime";
+import { useRaceClock, useRaceTelemetry, telemetryStatusText } from "../hooks/useRaceTelemetry";
 
 export default function HomePage() {
   // 合併所有賽季站點，並依 status 自動分流
@@ -41,20 +43,17 @@ export default function HomePage() {
     (stop) => stop.status !== "OPEN" && stop.status !== "COMPLETED"
   );
 
-  // 自動抓取「尚未完賽且 OPEN」的第一場賽事作為首屏主推；若全數完賽則顯示最後一場已完賽賽事
-  const nextRace =
-    activeRaces[0] ||
-    completedRaces[completedRaces.length - 1] ||
-    TOUR_STOPS[0];
-
   const { lang, ui, pick } = useLanguage();
   const tourSliderRef = useRef(null);
-
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  const [racePhase, setRacePhase] = useState("UPCOMING"); // UPCOMING | LIVE | COMPLETED
-  const [leaderboard, setLeaderboard] = useState(FALLBACK_LEADERBOARD);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState("SYNCING...");
+  const now = useRaceClock();
+  const board = useRaceTelemetry(ALL_RACES, now);
+  const nextRace = board.race || TOUR_STOPS[0];
+  const racePhase = getRacePhase(nextRace, now);
+  const timeLeft = getCountdown(nextRace, now);
+  const leaderboard = board.rows;
+  const isRefreshing = board.isRefreshing;
+  const lastUpdated = telemetryStatusText(board, pick);
+  const handleRefreshLeaderboard = board.refresh;
   const [heroImgError, setHeroImgError] = useState(false);
 
   const scrollTour = (direction) => {
@@ -66,79 +65,11 @@ export default function HomePage() {
     });
   };
 
-  useEffect(() => {
-    const startTime = new Date(nextRace.targetTimestamp).getTime();
-    const durationHours = nextRace.durationHours || 6;
-    const endTime = startTime + durationHours * 60 * 60 * 1000;
-
-    const updateTimer = () => {
-      const now = new Date().getTime();
-      const diff = startTime - now;
-
-      if (nextRace.status === "COMPLETED" || now >= endTime) {
-        setRacePhase("COMPLETED");
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-
-      if (now >= startTime && now < endTime) {
-        setRacePhase("LIVE");
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return;
-      }
-
-      setRacePhase("UPCOMING");
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-
-    updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
-  }, [nextRace.targetTimestamp, nextRace.status, nextRace.durationHours]);
-
-  const handleRefreshLeaderboard = async () => {
-    if (!ORG_CONFIG.googleSheetApiUrl) return;
-    setIsRefreshing(true);
-    try {
-      const res = await fetch(ORG_CONFIG.googleSheetApiUrl);
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setLeaderboard(data);
-        setLastUpdated(`LIVE SYNC • ${new Date().toLocaleTimeString()}`);
-      }
-    } catch (err) {
-      console.error("讀取試算表失敗:", err);
-      setLastUpdated("SYNC ERROR");
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    if (ORG_CONFIG.googleSheetApiUrl) {
-      handleRefreshLeaderboard();
-      const pollInterval = setInterval(handleRefreshLeaderboard, 30000);
-      return () => clearInterval(pollInterval);
-    }
-  }, []);
-
   const [featuredAlbum, ...archiveAlbums] = GALLERY_ALBUMS || [];
   const isValidEmbed = (url) => Boolean(url && url.trim() !== "" && !url.includes("KEY"));
   const isValidLink = (url) => Boolean(url && url.trim() !== "" && !url.includes("你的"));
 
-  const getStopPhase = (stop) => {
-    const start = new Date(stop.targetTimestamp).getTime();
-    const end = start + (stop.durationHours || 6) * 60 * 60 * 1000;
-    const now = new Date().getTime();
-    if (stop.status === "COMPLETED" || now >= end) return "COMPLETED";
-    if (now >= start && now < end) return "LIVE";
-    return "UPCOMING";
-  };
+  const getStopPhase = (stop) => getRacePhase(stop, now);
 
   return (
     <>
@@ -233,9 +164,9 @@ export default function HomePage() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 sm:gap-8">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {racePhase === "UPCOMING" && (
+                  {["UPCOMING", "PREPARING", "ENDED"].includes(racePhase) && (
                     <span className="inline-block bg-[#FF3B30] px-2.5 py-1 text-[10px] sm:text-[11px] font-mono font-black uppercase tracking-widest text-white">
-                      {pick(nextRace.statusLabel, nextRace.enStatusLabel) || ui.officialBadge}
+                      {racePhase === "ENDED" ? pick("待正式結算", "RESULTS PENDING") : pick(nextRace.statusLabel, nextRace.enStatusLabel) || ui.officialBadge}
                     </span>
                   )}
                   {racePhase === "LIVE" && (
@@ -249,10 +180,10 @@ export default function HomePage() {
                       {pick("COMPLETED • 已完賽", "COMPLETED • ARCHIVED")}
                     </span>
                   )}
-                  {nextRace.sanction && (
+                  {isIdsaSupported(nextRace) && (
                     <span className="inline-flex items-center gap-1 border border-[#CCFF00]/60 bg-[#111111] px-2.5 py-1 text-[10px] sm:text-[11px] font-mono font-bold text-[#CCFF00]">
                       <Award className="h-3.5 w-3.5" />
-                      {nextRace.sanction}
+                      {pick("SkateIDSA 支持活動", "SkateIDSA Supported Event")}
                     </span>
                   )}
                 </div>
@@ -282,7 +213,7 @@ export default function HomePage() {
                     <ChevronRight className="h-4 w-4" />
                   </Link>
 
-                  {racePhase === "UPCOMING" && nextRace.registrationUrl && (
+                  {canRegister(nextRace, now) && (
                     <a
                       href={nextRace.registrationUrl}
                       target="_blank"
@@ -317,7 +248,7 @@ export default function HomePage() {
               </div>
 
               {/* 右側：賽前電子錶倒數；賽中顯示進行中；賽後顯示圓滿完賽牌 */}
-              {racePhase === "UPCOMING" && (
+              {racePhase === "UPCOMING" && timeLeft && (
                 <div className="grid grid-cols-4 gap-2 sm:flex sm:items-center sm:gap-3">
                   {[
                     { label: "DAYS", value: timeLeft.days },
@@ -340,6 +271,12 @@ export default function HomePage() {
                 </div>
               )}
 
+              {["PREPARING", "ENDED"].includes(racePhase) && (
+                <div className="flex flex-col items-center justify-center border border-zinc-700 bg-[#111111] px-6 py-4 sm:min-w-[260px] text-center font-mono">
+                  <div className="text-xs font-black text-[#CCFF00]">{racePhase === "PREPARING" ? "DATE TBA" : "RESULTS PENDING"}</div>
+                  <div className="mt-1.5 text-lg font-black text-white">{racePhase === "PREPARING" ? pick("正式日期待公告", "DATE TO BE ANNOUNCED") : pick("賽事時段已結束", "EVENT WINDOW ENDED")}</div>
+                </div>
+              )}
               {racePhase === "LIVE" && (
                 <div className="flex flex-col items-center justify-center bg-[#111111] border-2 border-[#FF3B30] px-6 py-4 sm:min-w-[260px] text-center font-mono">
                   <div className="flex items-center gap-2 text-xs font-black tracking-widest text-[#FF3B30]">
@@ -362,10 +299,10 @@ export default function HomePage() {
                     <span>EVENT COMPLETED</span>
                   </div>
                   <div className="mt-1.5 text-xl sm:text-2xl font-black text-white">
-                    {pick("2026 創始站完賽", "SEASON VOL.01 ARCHIVED")}
+                    {pick(nextRace.title, nextRace.enTitle)}
                   </div>
                   <div className="mt-1 text-[11px] text-zinc-400">
-                    {pick("下一站：2027 試辦賽季", "NEXT: 2027 PILOT SERIES")}
+                    {pick("查看官方完賽成績", "VIEW OFFICIAL RESULTS")}
                   </div>
                 </div>
               )}
@@ -436,9 +373,9 @@ export default function HomePage() {
                       {stop.stopCode || pick(stop.code, stop.enCode)}
                     </span>
 
-                    {stopPhase === "UPCOMING" && (
+                    {["UPCOMING", "PREPARING", "ENDED"].includes(stopPhase) && (
                       <span className="bg-[#CCFF00] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#111111]">
-                        {pick(stop.statusLabel, stop.enStatusLabel)}
+                        {stopPhase === "ENDED" ? pick("待正式結算", "RESULTS PENDING") : pick(stop.statusLabel, stop.enStatusLabel)}
                       </span>
                     )}
                     {stopPhase === "LIVE" && (
@@ -503,7 +440,7 @@ export default function HomePage() {
                     <ChevronRight className="h-4 w-4" />
                   </Link>
 
-                  {stopPhase === "UPCOMING" && stop.registrationUrl && (
+                  {canRegister(stop, now) && (
                     <a
                       href={stop.registrationUrl}
                       target="_blank"
@@ -701,19 +638,20 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
             <div className="flex items-center gap-2 font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
-              <span className="h-2.5 w-2.5 bg-[#FF3B30] animate-ping" />
-              <span>LIVE TELEMETRY BOARD</span>
+              <span className={board.enabled ? "h-2.5 w-2.5 bg-[#FF3B30] animate-ping" : "h-2.5 w-2.5 bg-zinc-500"} />
+              <span>{board.enabled ? "LIVE TELEMETRY BOARD" : "RACE TELEMETRY • STANDBY"}</span>
             </div>
             <h2 className="mt-2 text-2xl sm:text-4xl font-black italic tracking-tight text-white uppercase">
               {ui.leaderboardTitle}
             </h2>
+            <p className="mt-2 font-mono text-xs text-zinc-400">{pick(nextRace.title, nextRace.enTitle)}</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 font-mono">
             <span className="text-xs text-zinc-400">{lastUpdated}</span>
             <button
               onClick={handleRefreshLeaderboard}
-              disabled={isRefreshing}
+              disabled={isRefreshing || !board.enabled}
               className="inline-flex items-center gap-2 border border-zinc-700 bg-[#1A1A1C] px-3.5 py-2 text-xs font-bold uppercase text-white hover:border-[#CCFF00] hover:text-[#CCFF00] transition cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-[#CCFF00]" : ""}`} />
@@ -745,6 +683,12 @@ export default function HomePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/80 text-sm">
+                {leaderboard.length === 0 && (
+                  <tr><td colSpan={8} className="px-6 py-8 text-center text-zinc-400">
+                    <p>{lastUpdated}</p>
+                    <Link to="/standings" className="mt-3 inline-block text-[#CCFF00] hover:underline">{pick("查看官方歷史成績", "VIEW OFFICIAL RESULTS")}</Link>
+                  </td></tr>
+                )}
                 {leaderboard.map((row) => (
                   <tr key={row.bib} className="hover:bg-zinc-800/40 transition">
                     <td className="py-3.5 px-4 sm:py-4 sm:px-6 font-black">
@@ -945,10 +889,10 @@ export default function HomePage() {
           <div className="mb-6 sm:mb-8 flex items-end justify-between gap-3">
             <div>
               <span className="font-mono text-xs font-black uppercase tracking-widest text-[#CCFF00]">
-                /// OFFICIAL PARTNERS & SPONSORS
+                /// PARTNERS & EVENT SUPPORT
               </span>
               <h2 className="mt-1.5 text-2xl font-black italic uppercase text-white sm:text-3xl">
-                {ui.partnersTitle}
+                {pick("合作單位與活動支持紀錄", "Partners & Event Support History")}
               </h2>
             </div>
             {(PARTNERS || []).length > 1 && (
@@ -982,11 +926,11 @@ export default function HomePage() {
                     </div>
                   )}
                   <div className="mt-2 font-mono text-[11px] font-bold text-zinc-400">
-                    {partner.role}
+                    {pick(partner.role, partner.enRole || partner.role)}
                   </div>
                 </div>
                 <div className="mt-4 font-mono text-[11px] font-bold text-[#CCFF00] opacity-80 group-hover:opacity-100">
-                  {ui.visitPartner}
+                  {pick("官方網站 ↗", "VISIT WEBSITE ↗")}
                 </div>
               </a>
             ))}

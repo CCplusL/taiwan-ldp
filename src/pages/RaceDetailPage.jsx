@@ -19,8 +19,10 @@ import {
   AlertTriangle,
   FileWarning,
 } from "lucide-react";
-import { ORG_CONFIG, TOUR_STOPS, PILOT_STOPS_2027, IDSA_DIVISIONS } from "../data/tourData";
+import { ORG_CONFIG, TOUR_STOPS, PILOT_STOPS_2027, IDSA_DIVISIONS, isIdsaSupported } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
+import { canRegister, getRacePhase } from "../data/raceRuntime";
+import { useRaceClock } from "../hooks/useRaceTelemetry";
 
 export default function RaceDetailPage() {
   const { raceId } = useParams();
@@ -28,6 +30,7 @@ export default function RaceDetailPage() {
   const race = ALL_RACES.find((item) => item.id === raceId);
   const [imgError, setImgError] = useState({ track1: false, track2: false });
   const { lang, ui, pick } = useLanguage();
+  const now = useRaceClock(15000);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -51,6 +54,7 @@ export default function RaceDetailPage() {
   }
 
   const isOpen = race.status === "OPEN";
+  const racePhase = getRacePhase(race, now);
   const isCompleted = race.status === "COMPLETED";
   const activeRules = lang === "en" && race.enRules ? race.enRules : race.rules;
   const activeRelayRules =
@@ -82,12 +86,12 @@ export default function RaceDetailPage() {
                   : "bg-zinc-800 text-zinc-400"
               }`}
             >
-              {pick(race.statusLabel, race.enStatusLabel)}
+              {racePhase === "ENDED" ? pick("待正式結算", "RESULTS PENDING") : racePhase === "LIVE" ? pick("賽事進行中", "RACE IN PROGRESS") : pick(race.statusLabel, race.enStatusLabel)}
             </span>
-            {race.sanction && (
+            {isIdsaSupported(race) && (
               <span className="inline-flex items-center gap-1.5 border border-zinc-700 bg-zinc-900 px-3 py-0.5 text-xs font-bold text-[#CCFF00]">
                 <Award className="h-3.5 w-3.5" />
-                {race.sanction}
+                {pick("SkateIDSA 支持活動", "SkateIDSA Supported Event")}
               </span>
             )}
           </div>
@@ -181,7 +185,7 @@ export default function RaceDetailPage() {
                   <ExternalLink className="h-4 w-4" />
                 </Link>
               </>
-            ) : isOpen && race.registrationUrl ? (
+            ) : canRegister(race, now) ? (
               <>
                 <a
                   href={race.registrationUrl}
@@ -197,29 +201,27 @@ export default function RaceDetailPage() {
                   </span>
                   <ExternalLink className="h-4 w-4" />
                 </a>
-                {race.resultSubmitUrl && (
-                  <a
-                    href={race.resultSubmitUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
-                  >
-                    <span>
-                      {pick(
-                        "SUBMIT RESULT / 賽後回報完賽成績",
-                        "SUBMIT RESULT / POST-RACE GPS UPLOAD"
-                      )}
-                    </span>
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                )}
               </>
+            ) : racePhase === "ENDED" && race.resultSubmitUrl ? (
+              <a
+                href={race.resultSubmitUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 border-2 border-[#CCFF00] bg-[#111111] px-6 py-3.5 text-xs font-black uppercase tracking-wider text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] transition"
+              >
+                {pick("SUBMIT RESULT / 賽後回報完賽成績", "SUBMIT RESULT / POST-RACE GPS UPLOAD")}
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            ) : racePhase === "LIVE" ? (
+              <Link to="/live" className="inline-flex items-center gap-2 bg-[#CCFF00] px-6 py-3.5 text-xs font-black uppercase text-[#111111]">
+                {pick("進入即時戰情室", "LIVE TELEMETRY BOARD")}
+              </Link>
             ) : (
               <button
                 disabled
                 className="border border-zinc-800 bg-zinc-900 px-7 py-3.5 text-xs font-bold uppercase text-zinc-500 cursor-not-allowed"
               >
-                {pick("本場次尚未開放報名", "REGISTRATION NOT YET OPEN")}
+                {racePhase === "ENDED" ? pick("待正式成績公告", "RESULTS PENDING") : pick("本場次尚未開放報名", "REGISTRATION NOT YET OPEN")}
               </button>
             )}
           </div>

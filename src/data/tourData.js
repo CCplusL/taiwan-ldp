@@ -32,6 +32,11 @@ export const IDSA_DIVISIONS = {
   ageCategories: ["14-18", "19-29", "30-39", "40-49", "50-59", "60+"],
 };
 
+// 只有收到該場賽事的正式支持確認，才可設為 APPROVED。
+export function isIdsaSupported(race) {
+  return race?.idsaSupportStatus === "APPROVED";
+}
+
 export const TOUR_STOPS = [
   {
     id: "nzt-6hr-2026",
@@ -51,6 +56,7 @@ export const TOUR_STOPS = [
     timeRange: "09:00 — 15:00（共計 6 小時）",
     enTimeRange: "09:00 — 15:00 (6 Hours Total)",
     targetTimestamp: "2026-12-12T09:00:00+08:00",
+    dateConfirmed: true,
     durationHours: 6,
     metrics: {
       seasonYear: "2026",
@@ -73,7 +79,7 @@ export const TOUR_STOPS = [
     enDistanceSpec: "6.0 KM Loop • 6-Hour Cumulative Distance",
     surface: "平整環湖柏油車道（A區 0K 與 D區 3.3K 設有飲水機與投幣販賣機）",
     enSurface: "Smooth lakeside asphalt path (Water dispensers & vending machines at Zone A 0K & Zone D 3.3K)",
-    sanction: "Official SkateIDSA Supported Event",
+    idsaSupportStatus: "APPROVED",
     entryFee: "免費（限額 30 名 • 100% 全自助模式）",
     enEntryFee: "Free Entry (30 Riders Max • 100% Self-Supported)",
     registrationUrl:
@@ -89,12 +95,12 @@ export const TOUR_STOPS = [
     enDescription:
       "Featuring smooth lakeside asphalt in central Taiwan, this self-supported Ultraskate follows official SkateIDSA divisions and age categories. Push your endurance limits while practicing Leave No Trace principles.",
     highlights: [
-      "Official SkateIDSA Supported Event（採 IDSA 官方分組認證）",
+      "SkateIDSA 支持活動（2026 創始站）",
       "限額 30 人 • 免費報名全自助賽制",
       "個人 GPS 6 小時結算",
     ],
     enHighlights: [
-      "Official SkateIDSA Supported Event (Official Divisions)",
+      "SkateIDSA Supported Event (2026 Inaugural Stop)",
       "30-Rider Cap • Free Entry & 100% Self-Supported",
       "6-Hour Personal GPS Verification",
     ],
@@ -266,9 +272,82 @@ export const SEASON_STANDINGS = {
     disciplines: ["ALL", "Push-Open", "Push-Women", "SUP", "SUP+"],
     ageCategories: ["ALL", "14-18", "19-29", "30-39", "40-49", "50-59", "60+"],
     events: [
-      { key: "nzt6hr", code: "R1", label: "鳥嘴潭 6HR", enLabel: "Niaozuitan 6HR" },
+      { key: "nzt6hr", raceId: "nzt-6hr-2026", code: "R1", label: "鳥嘴潭 6HR", enLabel: "Niaozuitan 6HR", durationHours: 6, resultsFrozen: true, snapshotDate: "2026-12-30" },
     ],
-    riders: [],
+    riders: [
+      {
+        "id": "nzt6hr-2026-1",
+        "name": "李雲迪",
+        "chineseName": "李雲迪",
+        "englishName": "Wan Tik Li",
+        "city": "Hongkong",
+        "discipline": "Push-Open",
+        "ageCategory": "19-29",
+        "results": {
+          "nzt6hr": 121.54
+        }
+      },
+      {
+        "id": "nzt6hr-2026-2",
+        "name": "李哲宇",
+        "chineseName": "李哲宇",
+        "englishName": "Je Yu Li",
+        "city": "Taiwan Taipei",
+        "discipline": "Push-Open",
+        "ageCategory": "30-39",
+        "results": {
+          "nzt6hr": 87.52
+        }
+      },
+      {
+        "id": "nzt6hr-2026-3",
+        "name": "洪宗銘",
+        "chineseName": "洪宗銘",
+        "englishName": "Tsung Ming Hung",
+        "city": "Taiwan New Taipei",
+        "discipline": "Push-Open",
+        "ageCategory": "40-49",
+        "results": {
+          "nzt6hr": 79.31
+        }
+      },
+      {
+        "id": "nzt6hr-2026-4",
+        "name": "劉仲維",
+        "chineseName": "劉仲維",
+        "englishName": "Chung Wei Liu",
+        "city": "Taiwan Taichung",
+        "discipline": "Push-Open",
+        "ageCategory": "30-39",
+        "results": {
+          "nzt6hr": 78.02
+        }
+      },
+      {
+        "id": "nzt6hr-2026-5",
+        "name": "林君澄",
+        "chineseName": "林君澄",
+        "englishName": "Jun Chang Lin",
+        "city": "Taiwan New Taipei",
+        "discipline": "Push-Open",
+        "ageCategory": "14-18",
+        "results": {
+          "nzt6hr": 56.66
+        }
+      },
+      {
+        "id": "nzt6hr-2026-6",
+        "name": "林宗翰",
+        "chineseName": "林宗翰",
+        "englishName": "Tsung Han Lin",
+        "city": "Taiwan Yunlin",
+        "discipline": "Push-Open",
+        "ageCategory": "30-39",
+        "results": {
+          "nzt6hr": 50.1
+        }
+      }
+    ],
   },
 };
 
@@ -288,7 +367,8 @@ export const GLOBAL_6HR_BENCHMARKS = [
 export const PARTNERS = [
   {
     name: "SkateIDSA",
-    role: "OFFICIAL SANCTIONING / 國際長板距離耐力協會規範認證",
+    role: "2026 鳥嘴潭 6HR 活動支持紀錄",
+    enRole: "2026 Niaozuitan 6HR Event Support (Archive)",
     logoUrl: "/skate_idsa_logo-01.png",
     websiteUrl: "https://www.theidsa.org/",
   },
@@ -365,7 +445,9 @@ export const PILOT_STOPS_2027 = [
     enDate: "COMING_SOON",
     timeRange: "COMING_SOON",
     enTimeRange: "COMING_SOON",
-    targetTimestamp: "2027-03-20T07:30:00+08:00",
+    targetTimestamp: null, // 正式日期公告後更新
+    dateConfirmed: false,
+    liveApiUrl: "", // 設定本場賽事專用 API 後才會連線
     durationHours: 6,
     metrics: {
       seasonYear: "2027",
@@ -390,7 +472,7 @@ export const PILOT_STOPS_2027 = [
     enDistanceSpec: "~50 KM ｜ Yuli ➔ Fuli ➔ Chishang ➔ Guanshan",
     surface: "玉富自行車道、池上農路及關山親水綠廊（途經玉里、富里、池上超商與車站補給點）",
     enSurface: "Yufu Bikeway, Chishang farm roads & Guanshan Greenway (Convenience stores & stations along route)",
-    sanction: "Official SkateIDSA Supported Event",
+    idsaSupportStatus: "PENDING", // 尚未收到正式支持確認
     entryFee: "全自助模式（詳細報名辦法待公告）",
     enEntryFee: "Self-Supported Mode (Registration details TBA)",
     registrationUrl: "",
@@ -404,12 +486,12 @@ export const PILOT_STOPS_2027 = [
     highlights: [
       "~50 KM 縱谷點對點巡航・臺鐵雙端車站無縫接駁",
       "跨越歐亞與菲律賓海板塊交界・穿越池上金色稻浪",
-      "依循 SkateIDSA 官方分組規範・個人 GPS 全程驗證",
+      "參考 SkateIDSA 分組規範・個人 GPS 全程驗證",
     ],
     enHighlights: [
       "~50 KM point-to-point valley cruise with TRA rail access at both ends",
       "Cross tectonic plate boundary & Chishang golden rice fields",
-      "Official SkateIDSA divisions & full GPS track verification",
+      "SkateIDSA-inspired divisions & full GPS track verification",
     ],
     hasTrackBlueprint: false,
     schedule: [
@@ -440,14 +522,14 @@ export const PILOT_STOPS_2027 = [
       },
     ],
     rules: [
-      "【SkateIDSA 官方分組規範】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
+      "【競賽分組（參考 SkateIDSA）】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
       "【點對點軌跡與完賽認定】本場為 A 點進、B 點出之點對點路線，完賽時須上傳「起點玉里車站至終點關山車站」之完整連續 GPS 軌跡圖（GPX / Strava / Garmin Connect 截圖），嚴禁搭乘任何交通工具或拼接多段紀錄。",
       "【全自助補給與交通接駁】沿線無官方補給站與回收車，請隨身攜帶水袋、現金與行動電源，善用玉里、富里、池上與關山市區便利商店補給；完賽後可直接於關山車站搭乘臺鐵區間車或自強號返回玉里。",
       "【農路與觀光區禮讓原則】玉富自行車道、伯朗大道與關山親水公園為開放性觀光與農務共用道路，遇農用機具、電動輔助車及步行遊客請務必減速禮讓，切勿在人群中高速穿梭。",
       "【強制安全裝備與天候應變】安全帽為全程強制裝備，建議加戴護掌與太陽眼鏡；花東縱谷午後易有陣雨或逆風，出發前請備妥輕便風雨衣。",
     ],
     enRules: [
-      "[SkateIDSA Official Divisions] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
+      "[Competition Divisions (Based on SkateIDSA)] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
       "[Point-to-Point GPS Verification] Participants must submit a single continuous GPS log from Yuli Station to Guanshan Station. Drafting vehicles, hitching rides, or combining split logs will result in disqualification.",
       "[Self-Supported Fueling & Rail Transfer] No official aid stations or sag wagons are provided. Carry hydration, cash, and a power bank, and resupply at convenience stores in Yuli, Fuli, Chishang, and Guanshan. Return via TRA trains from Guanshan Station.",
       "[Farm & Tourist Path Etiquette] Yufu Bikeway, Brown Boulevard, and Guanshan Greenway are shared with farm machinery, e-bikes, and pedestrians. Always yield right-of-way and avoid high-speed weaving.",
@@ -532,7 +614,9 @@ export const PILOT_STOPS_2027 = [
     enDate: "COMING SOON",
     timeRange: "06:30 — 16:30（限時 10 小時關門）",
     enTimeRange: "06:30 — 16:30 (10-Hour Cutoff)",
-    targetTimestamp: "2027-06-12T06:30:00+08:00",
+    targetTimestamp: null, // 正式日期公告後更新
+    dateConfirmed: false,
+    liveApiUrl: "", // 設定本場賽事專用 API 後才會連線
     durationHours: 10,
     metrics: {
       seasonYear: "2027",
@@ -557,7 +641,7 @@ export const PILOT_STOPS_2027 = [
     enDistanceSpec: "100.1 KM ｜ Flat Riverside Greenway",
     surface: "雙北高灘地柏油自行車專用道（沿線設有多處公廁、飲水機與河濱租借站補給點）",
     enSurface: "Taipei & New Taipei paved riverside bikeways (Public restrooms, water fountains & bike rental kiosks)",
-    sanction: "Official SkateIDSA Supported Event",
+    idsaSupportStatus: "PENDING", // 尚未收到正式支持確認
     entryFee: "全自助模式（詳細報名辦法待公告）",
     enEntryFee: "Self-Supported Mode (Registration details TBA)",
     registrationUrl: "",
@@ -571,12 +655,12 @@ export const PILOT_STOPS_2027 = [
     highlights: [
       "100.1 KM 零紅綠燈純水岸綠廊・單日破百里程碑",
       "起點五堵站、終點鶯歌站・臺鐵縱貫線一線直達",
-      "可作為年度終極遠征站（嘉南大圳）之資格認證依據",
+      "可作為 Taiwan LDP 年度終極遠征站（嘉南大圳）之資格認證依據",
     ],
     enHighlights: [
       "100.1 KM traffic-light-free riverside greenway century milestone",
       "Direct TRA Western Line access at Wudu (start) & Yingge (finish)",
-      "Official qualifier for the Chianan Canal Ultra Expedition",
+      "Taiwan LDP qualifier for the Chianan Canal Ultra Expedition",
     ],
     hasTrackBlueprint: false,
     schedule: [
@@ -607,14 +691,14 @@ export const PILOT_STOPS_2027 = [
       },
     ],
     rules: [
-      "【SkateIDSA 官方分組規範】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
+      "【競賽分組（參考 SkateIDSA）】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
       "【百公里完整軌跡規定】須依照官方指定 GPX 路線完成基隆河、社子島繞行、新店溪雙岸及大漢溪左岸之完整路徑（總長約 100.1 公里），不得抄捷徑跳過社子島或新店溪折返段，完賽須上傳完整連續 GPS 軌跡截圖。",
       "【河濱共用道安全規範】雙北河濱公園假日單車與跑步人潮眾多，全線靠右滑行、超車前務必口頭或鈴鐺示意；經過橋墩轉彎盲區與上下引道坡度時，請減速控板並禮讓行人。",
       "【燈具與高能見度裝備】安全帽為強制裝備；考量清晨出發與傍晚進站光線變化，安全帽或背包後方須加裝紅色警示尾燈，並建議攜帶頭燈或板前燈。",
       "【全自助補給原則】沿線可利用大佳、社子島、華江、浮洲及樹林河濱公園之公廁飲水機與投幣販賣機補給，禁止親友騎乘機車進入河濱自行車道跟車陪滑。",
     ],
     enRules: [
-      "[SkateIDSA Official Divisions] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
+      "[Competition Divisions (Based on SkateIDSA)] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
       "[Full 100K Route Integrity] Riders must follow the official GPX route including the Shezidao peninsula loop and Xindian River out-and-back (~100.1 km total). Cutting sections invalidates the Century certification.",
       "[Riverside Bikeway Etiquette] Keep right on shared paths, signal before passing cyclists/runners, and slow down at bridge pillars and ramps.",
       "[Mandatory Helmet & Visibility Lights] Certified helmets are mandatory. A rear red flashing light is required on your helmet or pack due to early morning and late afternoon lighting.",
@@ -697,7 +781,9 @@ export const PILOT_STOPS_2027 = [
     enDate: "DATE & TIME TBA",
     timeRange: "09:00 — 15:00（共計 6 小時）",
     enTimeRange: "09:00 — 15:00 (6 Hours Total)",
-    targetTimestamp: "2027-12-31T09:00:00+08:00",
+    targetTimestamp: null, // 正式日期公告後更新
+    dateConfirmed: false,
+    liveApiUrl: "", // 設定本場賽事專用 API 後才會連線
     durationHours: 6,
     metrics: {
       seasonYear: "2027",
@@ -720,7 +806,7 @@ export const PILOT_STOPS_2027 = [
     enDistanceSpec: "6.0 KM Loop • 6-Hour Cumulative Distance",
     surface: "平整環湖柏油車道（A區 0K 與 D區 3.3K 設有飲水機與投幣販賣機）",
     enSurface: "Smooth lakeside asphalt path (Water dispensers & vending machines at Zone A 0K & Zone D 3.3K)",
-    sanction: "Official SkateIDSA Supported Event",
+    idsaSupportStatus: "PENDING", // 尚未收到正式支持確認
     entryFee: "免費（限額 30 名 • 100% 全自助模式）",
     enEntryFee: "Free Entry (30 Riders Max • 100% Self-Supported)",
     registrationUrl: "", // ← 開放報名時填入 Google 表單連結
@@ -730,17 +816,17 @@ export const PILOT_STOPS_2027 = [
     parkingUrl:
       "https://web.wra.gov.tw/niaozueitan/Active_Reg.aspx?n=9042&ss=CC488156C8E64D35",
     description:
-      "鳥嘴潭人工湖擁有平整鋪面的環湖車道，是中部絕佳的長距離巡航路線。延續 2026 首屆實戰經驗，2027 站同樣採「自助 Ultraskate」模式，依循國際長板距離耐力協會（SkateIDSA）官方分組規範計分，並搭配 NFC 即時感應計圈與個人 GPS 雙重驗證。",
+      "鳥嘴潭人工湖擁有平整鋪面的環湖車道，是中部絕佳的長距離巡航路線。延續 2026 首屆實戰經驗，2027 站同樣採「自助 Ultraskate」模式，參考國際長板距離耐力協會（SkateIDSA）分組規範計分，並搭配 NFC 即時感應計圈與個人 GPS 雙重驗證。",
     enDescription:
-      "Featuring smooth lakeside asphalt in central Taiwan, the 2027 Niaozuitan edition continues our self-supported Ultraskate format under official SkateIDSA divisions and age categories, with NFC live lap telemetry and personal GPS dual verification.",
+      "Featuring smooth lakeside asphalt in central Taiwan, the 2027 Niaozuitan edition continues our self-supported Ultraskate format using divisions and age categories based on SkateIDSA, with NFC live lap telemetry and personal GPS dual verification.",
     highlights: [
-      "Official SkateIDSA Supported Event（個人組採 IDSA 官方分組認證）",
+      "個人組參考 SkateIDSA 分組與年齡分級",
       "新增 2–3 人接力推廣組（混排同一組，獨立計分）",
       "限額 30 人 • 免費報名全自助賽制",
       "NFC 即時感應計圈＋個人 GPS 6 小時雙重驗證",
     ],
     enHighlights: [
-      "Official SkateIDSA Supported Event (Official Solo Divisions)",
+      "Solo divisions and age categories based on SkateIDSA",
       "New 2–3 Rider Relay Promo Division (Unified Team Ranking)",
       "30-Rider Cap • Free Entry & 100% Self-Supported",
       "NFC Live Lap Telemetry + 6-Hour Personal GPS Verification",
@@ -774,7 +860,7 @@ export const PILOT_STOPS_2027 = [
       },
     ],
     rules: [
-      "【SkateIDSA 官方分組規範】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
+      "【競賽分組（參考 SkateIDSA）】推進組別（Discipline）分為：Push-Open（男子組）、Push-Women（女子組）、SUP（純划槳組 Paddle Only）、SUP+（划槳＋滑行組 Paddle Push）；年齡分級（Age Categories）分為：14-18、19-29、30-39、40-49、50-59、60+。",
       "【起滑與計時規則】09:00 準時按下個人具備 GPS 紀錄功能之裝置（Garmin / Apple Watch / COROS / SUUNTO 或手機 App 如 NRC、Strava、Runkeeper），目標設定為「時間：6 小時」，時間一到立即按停並上傳總里程與軌跡截圖（禁止拼接多裝置紀錄）。本場同時搭配 NFC 即時感應計圈作為輔助驗證。",
       "【電力與里程認定】手機連續紀錄 6 小時極耗電，請務必攜帶行動電源；手錶請充飽至 100% 並確認 GPS 可連續運作 6 小時以上。若因沒電導致紀錄中斷，一律以最終實際儲存並上傳的里程為唯一依據，恕不憑空補償。",
       "【全自助補給與裝備】現場無官方補給站與帳篷，可將汽機車停放停車場作為專屬後車廂 Pit Stop，或背負水袋背包。不限板型（LDP 專用板、長板、衝浪滑板、飄移板皆可），安全帽為強制裝備。",
@@ -782,7 +868,7 @@ export const PILOT_STOPS_2027 = [
       "【嚴禁空拍機與明火】鳥嘴潭全區為法定無人機禁航區（水源保護地），活動全程「絕對禁止」升空拍機（僅可使用手持手機、GoPro、Insta360 等運動相機）；場地內亦嚴禁使用卡式爐等明火烹飪，垃圾請全數帶走。",
     ],
     enRules: [
-      "[SkateIDSA Official Divisions] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
+      "[Competition Divisions (Based on SkateIDSA)] Disciplines: Push-Open, Push-Women, SUP (Paddle Only), SUP+ (Paddle Push). Age Categories: 14-18, 19-29, 30-39, 40-49, 50-59, 60+.",
       "[Start & GPS Timing] Start your personal GPS device (Garmin, Apple Watch, COROS, SUUNTO, or Strava/NRC/Runkeeper) promptly at 09:00 with a 6-hour duration target. Stop immediately at 15:00 and upload your total distance & map screenshot (combining multiple logs is prohibited). Supported by NFC live lap telemetry.",
       "[Battery & Distance Verification] Continuous 6-hour GPS tracking drains phone batteries fast — bring a power bank and charge watches to 100%. Only recorded and submitted GPS distance counts; no manual mileage adjustments will be granted for dead batteries.",
       "[Self-Supported Gear & Pit Stop] No official aid stations are provided. Use your parked vehicle as a personal Pit Stop or carry a hydration pack. Any non-motorized board (LDP, longboard, surfskate, freeline) is allowed. Certified helmets are strictly mandatory.",
@@ -932,7 +1018,9 @@ export const PILOT_STOPS_2027 = [
     enDate: "COMING SOON",
     timeRange: "05:00 — 23:00（109K 限時 11H / 218K 限時 18H）",
     enTimeRange: "05:00 — 23:00 (109K: 11H / 218K: 18H Cutoff)",
-    targetTimestamp: "2027-11-20T05:00:00+08:00",
+    targetTimestamp: null, // 正式日期公告後更新
+    dateConfirmed: false,
+    liveApiUrl: "", // 設定本場賽事專用 API 後才會連線
     durationHours: 18,
     metrics: {
       seasonYear: "2027",
@@ -957,7 +1045,7 @@ export const PILOT_STOPS_2027 = [
     enDistanceSpec: "109.1K / 218.2K ｜ Tri-County Canal Ultra",
     surface: "嘉南大圳國家級水圳綠道柏油與水泥鋪面（途經多處鄉鎮水門與縣道平交路口）",
     enSurface: "Chianan Canal National Greenway asphalt & concrete paths (with rural road crossings)",
-    sanction: "Official SkateIDSA Supported Event",
+    idsaSupportStatus: "PENDING", // 尚未收到正式支持確認
     entryFee: "資格審查制・全自助遠征模式（詳細辦法待公告）",
     enEntryFee: "Qualification Entry • Self-Supported Ultra (Details TBA)",
     registrationUrl: "",
@@ -1011,14 +1099,14 @@ export const PILOT_STOPS_2027 = [
       "【夜滑照明與反光裝備強制檢錄】起滑時段（05:00）與返程入夜時段（17:30 後）必須同時開啟「高亮度前燈（≥300 流明）」、「紅色警示尾燈」並穿著「反光背心或反光帶」，未通過出發前檢錄者禁止起滑。",
       "【平交路口完全減速原則】水圳綠道沿途與雲林、嘉義、臺南多條農路及縣道平面交會，所有路口均無交管人員，遇路口標線務必減速停看、確認左右無來車後方可通過。",
       "【Drop Bag 轉換站規範】大會僅於 109.1K（臺南善化端）提供單一 Drop Bag 轉運服務，可放置備用輪組、培林、行動電源、防寒衣物與個人補給；其餘路段須 100% 依賴沿線鄉鎮超商全自助補給。",
-      "【SkateIDSA 官方分組與完賽認證】依循 SkateIDSA 官方分組（Push-Open / Push-Women / SUP / SUP+）與年齡分級記錄成績，完賽須提供無中斷之完整 GPS 軌跡檔（允許中途更換行動電源充電）。",
+      "【競賽分組與完賽驗證】參考 SkateIDSA 分組（Push-Open / Push-Women / SUP / SUP+）與年齡分級記錄成績，完賽須提供無中斷之完整 GPS 軌跡檔（允許中途更換行動電源充電）。",
     ],
     enRules: [
       "[Qualification Entry] To ensure safety, the 218.2K division is open only to verified 6HR (80K+) or Taipei 100K finishers. The 109.1K division requires a prior 50K+ finish.",
       "[Mandatory Night Gear Inspection] Before 06:30 and after 17:30, riders must run a front headlight (≥300 lumens), rear red taillight, and reflective vest/straps. Pre-race gear inspection is strictly enforced.",
       "[Road Crossing Stop-and-Look] The canal greenway intersects numerous rural roads across three counties without marshals. Riders must slow down, look both ways, and yield to all traffic at every crossing.",
       "[Single Drop Bag Station] One Drop Bag transfer is provided at the 109.1K Shanhua checkpoint for spare wheels, bearings, power banks, warm layers, and nutrition. All other resupply is self-supported via town convenience stores.",
-      "[SkateIDSA Divisions & GPS Integrity] Ranked by official SkateIDSA disciplines and age categories. Continuous GPS logs are required (charging via power bank on the move is permitted).",
+      "[SkateIDSA Divisions & GPS Integrity] Ranked by divisions and age categories based on SkateIDSA. Continuous GPS logs are required (charging via power bank on the move is permitted).",
     ],
     logistics: {
       parking:

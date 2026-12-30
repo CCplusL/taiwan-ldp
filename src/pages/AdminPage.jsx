@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 
 // 你的 Google Apps Script 網址
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby3Mg70DJEc6ZZsnkZyegHcI6ytzSDLBVOaUqIJY9qrXIkA_mh1m6yuA5oG-6PLqDr2/exec";
@@ -13,6 +13,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const inFlight = useRef(false);
 
   // 對應 Settings 分頁 (B2~B8)
   const [settings, setSettings] = useState({
@@ -25,66 +26,85 @@ export default function AdminPage() {
     finalCutOff: ""
   });
 
-  // 對應 Stations 分頁 (A~H 欄：多組別站點矩陣)
-  const [stations, setStations] = useState([
-    { category: "100K", id: "CP1", name: "第一檢查點 (30K)", km: 30, enabled: true, type: "關門點", cutOff: "", startTime: "" },
-    { category: "100K", id: "CP2", name: "第二檢查點 (65K)", km: 65, enabled: true, type: "純檢查點", cutOff: "", startTime: "" },
-    { category: "100K", id: "FINISH", name: "100K 終點站", km: 100, enabled: true, type: "終點", cutOff: "", startTime: "" },
-    { category: "50K", id: "CP1", name: "50K 折返點 (25K)", km: 25, enabled: true, type: "關門點", cutOff: "", startTime: "" },
-    { category: "50K", id: "FINISH", name: "50K 終點站", km: 50, enabled: true, type: "終點", cutOff: "", startTime: "" }
-  ]);
+  // 不提供範例站點，避免取資料失敗時誤將範例存回正式試算表。
+  const [stations, setStations] = useState([]);
 
-  // 從 Google 試算表載入目前設定
-  const fetchCurrentConfig = async () => {
-    setLoading(true);
-    setMessage({ type: "", text: "" });
-    try {
-      const res = await fetch(`${SCRIPT_URL}?action=getConfig`);
-      const data = await res.json();
-      if (data.status === "OK") {
-        if (data.settings) setSettings(data.settings);
-        if (data.stations && data.stations.length > 0) setStations(data.stations);
-      }
-    } catch (err) {
-      setMessage({ type: "error", text: "讀取試算表設定失敗，請確認網路連線。" });
-    } finally {
-      setLoading(false);
-    }
+  const lockPanel = (text = "") => {
+    setIsUnlocked(false);
+    setPin("");
+    setShowPin(false);
+    setStations([]);
+    setMessage({ type: text ? "error" : "", text });
   };
 
-  useEffect(() => {
-    if (isUnlocked) {
-      fetchCurrentConfig();
-    }
-  }, [isUnlocked]);
-
-  // 儲存設定並同步寫回 Google 試算表
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setMessage({ type: "", text: "" });
-
+  const requestAdmin = async (body) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "saveConfig",
-          pin: pin.trim(),
-          settings: settings,
-          stations: stations
-        })
+        body: JSON.stringify(body),
+        credentials: "omit",
+        signal: controller.signal
       });
-
-      const result = await res.json();
-      if (result.status === "SAVED") {
-        setMessage({ type: "success", text: result.message });
-      } else {
-        setMessage({ type: "error", text: result.message || "儲存失敗" });
-      }
-    } catch (err) {
-      setMessage({ type: "error", text: "網路傳送失敗：" + err.message });
+      if (!res.ok) throw new Error("HTTP error");
+      const data = await res.json();
+      if (!data || typeof data.status !== "string") throw new Error("Invalid response");
+      return data;
     } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // 登入與重新載入採相同的伺服器驗證，確認成功才解鎖。
+  const fetchCurrentConfig = async () => {
+    if (inFlight.current || !pin) return;
+    inFlight.current = true;
+    setLoading(true);
+    setMessage({ type: "", text: "" });
+    try {
+      const data = await requestAdmin({ action: "getConfig", pin });
+      if (data.status !== "OK") {
+        lockPanel(data.message || "授權或讀取失敗。");
+        return;
+      }
+      if (!data.settings || typeof data.settings !== "object" || !Array.isArray(data.stations)) {
+        lockPanel("伺服器回傳的設定格式錯誤。");
+        return;
+      }
+      setSettings(data.settings);
+      setStations(data.stations); // 空陣列亦是有效設定
+      setShowPin(false);
+      setIsUnlocked(true);
+    } catch (_) {
+      lockPanel("無法確認授權或讀取設定，請確認 Apps Script 已部署新版。");
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!isUnlocked || !pin || inFlight.current) return;
+    if (!window.confirm("確認同步至賽事計時試算表？")) return;
+    inFlight.current = true;
+    setSaving(true);
+    setMessage({ type: "", text: "" });
+    try {
+      const result = await requestAdmin({ action: "saveConfig", pin, settings, stations });
+      if (result.status === "SAVED") {
+        setMessage({ type: "success", text: result.message || "儲存完成。" });
+      } else if (["UNAUTHORIZED", "AUTH_NOT_CONFIGURED", "METHOD_NOT_ALLOWED"].includes(result.status)) {
+        lockPanel(result.message || "授權已失效，請重新登入。");
+      } else {
+        setMessage({ type: "error", text: result.message || "儲存失敗。" });
+      }
+    } catch (_) {
+      lockPanel("儲存結果未確認。請重新登入核對目前試算表，不要直接重複提交。");
+    } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
@@ -129,7 +149,7 @@ export default function AdminPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (pin.trim()) setIsUnlocked(true);
+              if (pin && !loading) fetchCurrentConfig();
             }}
             style={styles.formColumn}
           >
@@ -141,6 +161,9 @@ export default function AdminPage() {
                 onChange={(e) => setPin(e.target.value)}
                 style={{ ...styles.input, flex: 1 }}
                 required
+                disabled={loading}
+                autoComplete="current-password"
+                maxLength={256}
               />
               <button
                 type="button"
@@ -150,9 +173,10 @@ export default function AdminPage() {
                 {showPin ? "隱藏" : "顯示"}
               </button>
             </div>
-            <button type="submit" style={styles.primaryBtn}>
-              解鎖並載入試算表設定
+            <button type="submit" disabled={loading || !pin} style={styles.primaryBtn}>
+              {loading ? "驗證並讀取中..." : "登入並載入試算表設定"}
             </button>
+            {message.text && <div role="alert" style={styles.alertError}>{message.text}</div>}
           </form>
         </div>
       </div>
@@ -169,23 +193,10 @@ export default function AdminPage() {
             <p style={styles.subtitle}>修改完成後點擊「儲存並同步」，無需手動開啟 Google 試算表</p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px", backgroundColor: "#0f172a", padding: "4px 8px", borderRadius: "6px", border: "1px solid #334155" }}>
-              <span style={{ fontSize: "12px", color: "#94a3b8" }}>PIN:</span>
-              <input
-                type={showPin ? "text" : "password"}
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                style={{ ...styles.input, width: "95px", padding: "4px 6px", border: "none", backgroundColor: "transparent" }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPin(!showPin)}
-                style={{ background: "none", border: "none", color: "#38bdf8", fontSize: "12px", cursor: "pointer" }}
-              >
-                {showPin ? "隱藏" : "顯示"}
-              </button>
-            </div>
-            <button type="button" onClick={fetchCurrentConfig} disabled={loading} style={styles.secondaryBtn}>
+            <button type="button" onClick={() => lockPanel()} disabled={loading || saving} style={styles.secondaryBtn}>
+              登出並鎖定
+            </button>
+            <button type="button" onClick={fetchCurrentConfig} disabled={loading || saving} style={styles.secondaryBtn}>
               {loading ? "讀取中..." : "重新載入試算表"}
             </button>
           </div>
@@ -427,7 +438,7 @@ export default function AdminPage() {
             </div>
           )}
 
-          <button type="submit" disabled={saving} style={styles.primaryBtn}>
+          <button type="submit" disabled={saving || loading || !isUnlocked} style={styles.primaryBtn}>
             {saving ? "正在同步至試算表..." : "儲存設定並同步至 Google 試算表"}
           </button>
         </form>

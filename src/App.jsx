@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router";
 import { ArrowUpRight, X, Globe } from "lucide-react";
 import { ORG_CONFIG, TOUR_STOPS, PILOT_STOPS_2027 } from "./data/tourData";
+import { getRacePhase, canRegister, selectFocusRace } from "./data/raceRuntime";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import HomePage from "./pages/HomePage";
 import RaceDetailPage from "./pages/RaceDetailPage";
@@ -23,29 +24,11 @@ function AppShell() {
     return () => clearInterval(timer);
   }, []);
 
-  const getStopPhase = (stop) => {
-    const start = new Date(stop.targetTimestamp).getTime();
-    const end = start + (stop.durationHours || 6) * 60 * 60 * 1000;
-    if (stop.status === "COMPLETED" || now >= end) return "COMPLETED";
-    if (now >= start && now < end) return "LIVE";
-    return "UPCOMING";
-  };
-
-  // 篩選所有狀態為 OPEN 且尚未完賽的站點
-  const activeRaces = ALL_RACES.filter(
-    (stop) => stop.status === "OPEN" && getStopPhase(stop) !== "COMPLETED"
-  );
-  // 僅保留「賽前仍可報名」的賽事給右側 ENTRY 按鈕使用
-  const openForEntryRaces = activeRaces.filter(
-    (stop) => getStopPhase(stop) === "UPCOMING" && stop.registrationUrl
-  );
-  // 是否有任何一場賽事正在進行中
-  const hasLiveRace = ALL_RACES.some(
-    (stop) => stop.status === "OPEN" && getStopPhase(stop) === "LIVE"
-  );
-  // 目前焦點賽事
-  const focusRace = activeRaces[0] || null;
-
+  const activeRaces = ALL_RACES.filter((stop) => stop.status === "OPEN");
+  const openForEntryRaces = activeRaces.filter((stop) => canRegister(stop, now));
+  const hasLiveRace = activeRaces.some((stop) => getRacePhase(stop, now) === "LIVE");
+  const focusRace = selectFocusRace(activeRaces, now);
+  
   // 確保字串外側帶有 [ ... ] 括號的輔助函式
   const wrapBrackets = (text) => {
     if (!text) return "";
@@ -75,12 +58,12 @@ function AppShell() {
 
   // 欄位 03 動態標籤
   const navLiveLabel =
-    focusRace || hasLiveRace
+    hasLiveRace
       ? ui.navLive
       : pick("[ 03. 賽事戰報 ]", "[ 03. RACE LOG ]");
 
   const navLiveShortLabel =
-    focusRace || hasLiveRace
+    hasLiveRace
       ? wrapBrackets(ui.navLiveShort || ui.navLive)
       : pick("[ 03. 賽事戰報 ]", "[ 03. RACE LOG ]");
 
@@ -144,7 +127,7 @@ function AppShell() {
                 <span className="h-2 w-2 rounded-full bg-[#FF3B30] animate-ping" />
               )}
               {!hasLiveRace && focusRace && (
-                <span className="h-2 w-2 rounded-full bg-[#CCFF00] animate-ping" />
+                <span className="h-2 w-2 rounded-full bg-[#CCFF00]" />
               )}
               {navLiveLabel}
             </Link>
@@ -233,7 +216,7 @@ function AppShell() {
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF3B30] animate-ping" />
             )}
             {!hasLiveRace && focusRace && (
-              <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00] animate-ping" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00]" />
             )}
             {navLiveShortLabel}
           </Link>

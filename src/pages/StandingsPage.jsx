@@ -17,6 +17,9 @@ import {
   SEASON_STANDINGS,
   GLOBAL_6HR_BENCHMARKS,
   IDSA_DIVISIONS,
+  TOUR_STOPS,
+  PILOT_STOPS_2027,
+  isIdsaSupported,
 } from "../data/tourData";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -28,10 +31,60 @@ const EVENT_CSV_URLS = {
   },
 };
 
-// 各站比賽時數（用來自動換算單站均速 KM/H）
-const EVENT_DURATION_HOURS = {
-  nzt6hr: 6,
-};
+// 各年度站點的統計時數由 SEASON_STANDINGS[year].events 設定。
+// durationHours 僅用於已確認的統計時數，不自動套用其他站的時數。
+function getEventDurationHours(events, eventKey) {
+  const hours = Number(events.find((event) => event.key === eventKey)?.durationHours);
+  return Number.isFinite(hours) && hours > 0 ? hours : null;
+}
+
+function formatDurationHours(hours) {
+  if (hours === null) return "—";
+  const totalSeconds = Math.round(hours * 3600);
+  const h = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+  const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+  const s = String(totalSeconds % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+// 先完成所有分站資料合併，再依該年度每站結果獨立加總。
+// 遺漏時數時顯示未知，不將未確認的時數誤列為 6 小時或 0 小時。
+function getSeasonTotals(results, events) {
+  let totalDistance = 0;
+  let eventsCompleted = 0;
+  let totalHours = 0;
+  let hasUnknownDuration = false;
+
+  for (const event of events) {
+    const km = Number(results?.[event.key]);
+    if (!Number.isFinite(km) || km <= 0) continue;
+
+    totalDistance += km;
+    eventsCompleted += 1;
+    const hours = getEventDurationHours(events, event.key);
+    if (hours === null) {
+      hasUnknownDuration = true;
+    } else {
+      totalHours += hours;
+    }
+  }
+
+  const verifiedHours = hasUnknownDuration ? null : totalHours;
+  return {
+    totalDistance,
+    eventsCompleted,
+    totalHours: verifiedHours,
+    totalTimeText: formatDurationHours(verifiedHours),
+  };
+}
+
+function compareSeasonHours(a, b) {
+  // 時數未完整者排在可計算時數者後面，再依里程排序。
+  if (a.totalHours === null && b.totalHours !== null) return 1;
+  if (a.totalHours !== null && b.totalHours === null) return -1;
+  return (b.totalHours ?? 0) - (a.totalHours ?? 0) ||
+    b.totalDistance - a.totalDistance;
+}
 
 function parseCSV(text) {
   const lines = text.trim().split(/\r?\n/);
@@ -114,13 +167,25 @@ export default function StandingsPage() {
     seasonData?.events?.[0]?.key || "nzt6hr"
   );
 
+  // 僅於目前選擇的單站／年度內所有相關場次均獲正式支持時顯示。
+  const supportEvents = (seasonData?.events || []).filter(
+    (event) => viewMode === "season" || event.key === selectedEventKey
+  );
+  const allRaces = [...TOUR_STOPS, ...PILOT_STOPS_2027];
+  const showIdsaSupport = supportEvents.length > 0 && supportEvents.every(
+    (event) => isIdsaSupported(allRaces.find((race) => race.id === event.raceId))
+  );
+
   const [selectedDiscipline, setSelectedDiscipline] = useState("ALL");
   const [selectedAge, setSelectedAge] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("distance"); // distance | eventsCount | hours
 
-  // 儲存各站從 Google Sheets 抓回來的資料：{ [eventKey]: Rider[] }
-  const [eventSheetsData, setEventSheetsData] = useState({});
+  // 加上年度標記，避免切換年度時沿用其他年度的資料。
+  const [sheetSnapshot, setSheetSnapshot] = useState({
+    year: null,
+    data: {},
+  });
   const [isLoadingSheet, setIsLoadingSheet] = useState(false);
 
   const { lang, pick } = useLanguage();
@@ -134,8 +199,13 @@ export default function StandingsPage() {
   // 讀取該年度所有已設定 CSV 連結的分站資料
   useEffect(() => {
     const yearUrls = EVENT_CSV_URLS[selectedYear] || {};
-    const entries = Object.entries(yearUrls).filter(([, url]) => Boolean(url));
-    if (entries.length === 0) return;
+    const eventKeys = new Set((SEASON_STANDINGS[selectedYear]?.events || []).filter((event) => !event.resultsFrozen).map((event) => event.key));
+    const entries = Object.entries(yearUrls).filter(([key, url]) => eventKeys.has(key) && Boolean(url));
+    setSheetSnapshot({ year: selectedYear, data: {} });
+    if (entries.length === 0) {
+      setIsLoadingSheet(false);
+      return;
+    }
 
     let isMounted = true;
     setIsLoadingSheet(true);
@@ -188,7 +258,7 @@ export default function StandingsPage() {
         results.forEach(([evKey, list]) => {
           nextData[evKey] = list;
         });
-        setEventSheetsData(nextData);
+        setSheetSnapshot({ year: selectedYear, data: nextData });
       })
       .finally(() => {
         if (isMounted) setIsLoadingSheet(false);
@@ -217,24 +287,19 @@ export default function StandingsPage() {
       });
     });
 
+    const eventSheetsData = sheetSnapshot.year === selectedYear ? sheetSnapshot.data : {};
     Object.entries(eventSheetsData).forEach(([evKey, list]) => {
-      const duration = EVENT_DURATION_HOURS[evKey] || 6;
       list.forEach((sr) => {
         const key = getRiderKey(sr);
         if (riderMap.has(key)) {
           const existing = riderMap.get(key);
           const nextResults = { ...existing.results, [evKey]: sr.distanceKm };
-          const completedCount = Object.values(nextResults).filter(
-            (v) => v > 0
-          ).length;
           riderMap.set(key, {
             ...existing,
             chineseName: sr.chineseName || existing.chineseName,
             englishName: sr.englishName || existing.englishName,
             city: sr.city || existing.city,
             ageCategory: sr.ageCategory || existing.ageCategory,
-            totalHours: completedCount * duration,
-            totalTimeText: `${String(completedCount * duration).padStart(2, "0")}:00:00`,
             results: nextResults,
           });
         } else {
@@ -247,11 +312,6 @@ export default function StandingsPage() {
             discipline: sr.discipline,
             gender: sr.gender,
             ageCategory: sr.ageCategory,
-            totalHours: sr.distanceKm > 0 ? duration : 0,
-            totalTimeText:
-              sr.distanceKm > 0
-                ? `${String(duration).padStart(2, "0")}:00:00`
-                : "-",
             results: { [evKey]: sr.distanceKm },
           });
         }
@@ -268,7 +328,7 @@ export default function StandingsPage() {
         displayName,
       };
     });
-  }, [seasonData, eventSheetsData, lang]);
+  }, [seasonData, sheetSnapshot, selectedYear, lang]);
 
   // 共用篩選條件（組別、年齡組、中英文姓名與城市搜尋）
   const matchesFilters = (rider) => {
@@ -289,7 +349,7 @@ export default function StandingsPage() {
 
   // 計算「單站賽事」篩選與排序後的名單
   const eventRiders = useMemo(() => {
-    const duration = EVENT_DURATION_HOURS[selectedEventKey] || 6;
+    const duration = getEventDurationHours(seasonData?.events || [], selectedEventKey);
     const filtered = mergedRiders
       .filter((r) => {
         const km = r.results?.[selectedEventKey];
@@ -300,7 +360,7 @@ export default function StandingsPage() {
         return {
           ...r,
           eventKm,
-          avgSpeed: duration > 0 ? eventKm / duration : 0,
+          avgSpeed: duration !== null ? eventKm / duration : null,
         };
       })
       .filter(matchesFilters)
@@ -311,26 +371,15 @@ export default function StandingsPage() {
       ...r,
       gapKm: r.eventKm - leaderKm,
     }));
-  }, [mergedRiders, selectedEventKey, selectedDiscipline, selectedAge, searchQuery]);
+  }, [mergedRiders, seasonData, selectedEventKey, selectedDiscipline, selectedAge, searchQuery]);
 
   // 計算「年度總排行」篩選與排序後的名單
   const seasonRiders = useMemo(() => {
     return mergedRiders
-      .map((rider) => {
-        const eventValues = Object.values(rider.results || {});
-        const totalDistance = eventValues.reduce(
-          (sum, km) => sum + (Number(km) || 0),
-          0
-        );
-        const eventsCompleted = eventValues.filter(
-          (km) => km !== null && km !== undefined && km > 0
-        ).length;
-        return {
-          ...rider,
-          totalDistance,
-          eventsCompleted,
-        };
-      })
+      .map((rider) => ({
+        ...rider,
+        ...getSeasonTotals(rider.results, seasonData?.events || []),
+      }))
       .filter(matchesFilters)
       .sort((a, b) => {
         if (sortBy === "eventsCount") {
@@ -340,11 +389,11 @@ export default function StandingsPage() {
           );
         }
         if (sortBy === "hours") {
-          return b.totalHours - a.totalHours || b.totalDistance - a.totalDistance;
+          return compareSeasonHours(a, b);
         }
         return b.totalDistance - a.totalDistance;
       });
-  }, [mergedRiders, selectedDiscipline, selectedAge, searchQuery, sortBy]);
+  }, [mergedRiders, seasonData, selectedDiscipline, selectedAge, searchQuery, sortBy]);
 
   // 依據目前視圖決定組別人數統計基準
   const activeBaseList = useMemo(() => {
@@ -414,10 +463,12 @@ export default function StandingsPage() {
           <div className="mt-5 sm:mt-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
               <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs font-black uppercase tracking-widest">
-                <span className="inline-flex items-center gap-1.5 text-[#CCFF00]">
-                  <Trophy className="h-4 w-4" />
-                  SKATEIDSA SANCTIONED
-                </span>
+                {showIdsaSupport && (
+                  <span className="inline-flex items-center gap-1.5 text-[#CCFF00]">
+                    <Trophy className="h-4 w-4" />
+                    {pick("SkateIDSA 支持活動", "SKATEIDSA SUPPORTED EVENT")}
+                  </span>
+                )}
                 <span className="border border-[#CCFF00]/40 bg-[#CCFF00]/10 px-2 py-0.5 text-[10px] text-[#CCFF00]">
                   OFFICIAL FINAL RESULTS
                 </span>
@@ -437,6 +488,12 @@ export default function StandingsPage() {
 
             {/* ==================== 視圖切換：單站成績 vs 年度總排行 ==================== */}
             <div className="flex flex-col items-stretch sm:items-start lg:items-end gap-3 font-mono">
+              {seasonData?.events?.some((event) => event.resultsFrozen) && (
+                <span className="text-xs text-[#CCFF00]">
+                  {pick("歷史成績本地快照", "LOCAL ARCHIVED RESULTS")}
+                  {seasonData.events.filter((event) => event.resultsFrozen && event.snapshotDate).map((event) => ` • ${event.snapshotDate}`).join("")}
+                </span>
+              )}
               {isLoadingSheet && (
                 <div className="inline-flex items-center gap-2 text-xs text-[#CCFF00]">
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -628,7 +685,7 @@ export default function StandingsPage() {
                       </div>
                       <div className="text-[10px] font-bold text-zinc-400">
                         {viewMode === "event"
-                          ? `AVG ${rider.avgSpeed.toFixed(2)} KM/H`
+                          ? (rider.avgSpeed === null ? "AVG —" : `AVG ${rider.avgSpeed.toFixed(2)} KM/H`)
                           : `${rider.eventsCompleted} ${pick("站", "STAGES")}`}
                       </div>
                     </div>
@@ -715,7 +772,7 @@ export default function StandingsPage() {
                   }`}
                 >
                   <Clock className="h-3.5 w-3.5" />
-                  {pick("總時間", "HOURS")}
+                  {pick("賽制時數", "EVENT HOURS")}
                 </button>
               </div>
             )}
@@ -736,6 +793,15 @@ export default function StandingsPage() {
             </div>
           </div>
         </div>
+
+        {viewMode === "season" && (
+          <p className="mt-2 text-xs text-zinc-400">
+            {pick(
+              "賽制時數為各已登錄有效成績站點的設定時數加總，非個人實際滑行時間；未設定時數以 — 顯示。",
+              "Event hours sum configured durations of stages with valid recorded results, not individual elapsed time. Unconfigured durations are shown as —."
+            )}
+          </p>
+        )}
 
         {/* ==================== 排行榜主列表（手機卡片 + 桌面表格雙適配） ==================== */}
         <div className="mt-6">
@@ -819,7 +885,7 @@ export default function StandingsPage() {
                           <div className="mt-1 text-[11px] text-zinc-400">
                             {viewMode === "event" ? (
                               <span>
-                                {rider.avgSpeed.toFixed(2)} km/h
+                                {rider.avgSpeed === null ? "—" : `${rider.avgSpeed.toFixed(2)} km/h`}
                                 {rank > 1 && ` • ${rider.gapKm.toFixed(1)}k`}
                               </span>
                             ) : (
@@ -924,7 +990,7 @@ export default function StandingsPage() {
                                 <span className="text-xs font-bold">KM</span>
                               </td>
                               <td className="py-4 px-5 text-right text-xs font-bold text-zinc-200 whitespace-nowrap">
-                                {rider.avgSpeed.toFixed(2)} km/h
+                                {rider.avgSpeed === null ? "—" : `${rider.avgSpeed.toFixed(2)} km/h`}
                               </td>
                               <td className="py-4 px-5 text-right text-xs text-zinc-400 whitespace-nowrap">
                                 {rank === 1 ? (
@@ -953,7 +1019,7 @@ export default function StandingsPage() {
                             TOTAL KM
                           </th>
                           <th className="py-4 px-5 text-center">EVENTS</th>
-                          <th className="py-4 px-5 text-right">HOURS</th>
+                          <th className="py-4 px-5 text-right">{pick("賽制時數", "EVENT HOURS")}</th>
                           {seasonData.events.map((ev) => (
                             <th
                               key={ev.key}
